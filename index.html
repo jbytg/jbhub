@@ -2766,8 +2766,20 @@
                     authEmail: p.email, authUid: authUser.uid, emailVerified: true,
                     dob: p.dob, gender: p.gender, id: 'u_' + Date.now()
                 };
+                // The sign-in token still says "email not verified" until it is refreshed, and the database rules require
+                // "verified" - so refresh it first, and retry briefly while the database connection picks the new token up.
+                jbStep = 'refreshing sign-in';
+                try { await authUser.getIdToken(true); } catch (e) { /* the retry below handles it */ }
                 jbStep = 'saving profile';
-                await userRef.set(newUser);
+                for (let attempt = 0; ; attempt++) {
+                    try { await userRef.set(newUser); break; }
+                    catch (saveErr) {
+                        const denied = /permission[_ ]denied/i.test(String((saveErr && (saveErr.code || saveErr.message)) || ''));
+                        if (!denied || attempt >= 3) throw saveErr;
+                        await new Promise(r => setTimeout(r, 900));
+                        try { await authUser.getIdToken(true); } catch (e) {}
+                    }
+                }
                 currentUser = Object.assign({}, newUser, { isAdmin: false });
                 mySessionId = 'sess_' + Date.now() + '_' + jbRandomToken();
                 jbStep = 'saving session';
