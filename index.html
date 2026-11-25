@@ -1186,7 +1186,12 @@
                         </div>
                         <input type="text" id="signup-captcha-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="8" placeholder="Type exactly as shown (capital / small letters matter)" onkeydown="if(event.key==='Enter'){event.preventDefault();handleAuth();}" class="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-purple-500 transition text-sm tracking-widest text-center">
                     </div>
-                </div>
+                
+                    <label class="flex items-start gap-2 text-xs text-gray-300 cursor-pointer select-none rounded-lg">
+                        <input type="checkbox" id="terms-checkbox" class="mt-0.5 w-4 h-4 accent-purple-500 shrink-0">
+                        <span>I have read and agree to the <button type="button" onclick="openTermsModal('terms-checkbox')" class="underline text-purple-300 hover:text-purple-200 font-semibold">Terms &amp; Conditions and Privacy Notice</button>, including how my email, date of birth and gender are used, and that my username, game scores and chat messages are public.</span>
+                    </label>
+</div>
 
                 <label id="save-account-row" class="flex items-start gap-2 text-xs text-gray-300 cursor-pointer select-none">
                     <input type="checkbox" id="save-account-checkbox" onchange="updateSavePasswordRow()" class="mt-0.5 w-4 h-4 accent-purple-500">
@@ -1294,6 +1299,10 @@
                     </div>
                     <input type="text" id="gs-cap-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="8" placeholder="Type exactly as shown (capital / small letters matter)" class="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-purple-500 transition text-sm tracking-widest text-center">
                 </div>
+                <label class="flex items-start gap-2 text-xs text-gray-300 cursor-pointer select-none rounded-lg">
+                    <input type="checkbox" id="gs-terms-checkbox" class="mt-0.5 w-4 h-4 accent-purple-500 shrink-0">
+                    <span>I have read and agree to the <button type="button" onclick="openTermsModal('gs-terms-checkbox')" class="underline text-purple-300 hover:text-purple-200 font-semibold">Terms &amp; Conditions and Privacy Notice</button>, including how my email, date of birth and gender are used, and that my username, game scores and chat messages are public.</span>
+                </label>
                 <button type="button" id="gs-create-btn" onclick="finishGoogleSignup()" class="w-full p-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-90 rounded-xl font-bold shadow-lg shadow-purple-500/30 transition text-sm">Create Account</button>
                 <button type="button" onclick="cancelGoogleSignup()" class="w-full p-3 bg-white/10 hover:bg-white/20 rounded-xl font-medium transition text-xs">Cancel</button>
             </div>
@@ -3094,6 +3103,7 @@
             if (usernameErr) { showToast(usernameErr, "error"); return; }
             if (!dob) { showToast("Please enter your Date of Birth", "error"); return; }
             if (!gender) { showToast("Please select Male or Female", "error"); return; }
+            if (!requireTerms('gs-terms-checkbox')) return;      // the Terms must be ticked
             if (getAgeInYears(dob) <= 1) {
                 showToast("Account Protection: Age must be greater than 1 year to create an account", "error");
                 return;
@@ -3690,6 +3700,88 @@
             document.addEventListener('focusout', () => show(false), true);
         })();
 
+
+        // ===== Terms & Conditions / Privacy Notice (must be ticked to create an account) =====
+        const TERMS_VERSION = '2026-11-25';
+        const TERMS_HTML =
+            '<p style="color:#9ca3af;margin:0 0 10px">Version ' + TERMS_VERSION + ' - written in plain language.</p>' +
+            '<h3>1. About JB HUB</h3>' +
+            '<p>JB HUB is a free web platform (cloud notes, arcade games with leaderboards, global chat, bug reports and suggestions) made and run by Johan Biju (JB YT GAMER). By ticking the box and creating an account you agree to these terms.</p>' +
+            '<h3>2. What we collect, and why</h3>' +
+            '<ul>' +
+            '<li><b>Email address</b> - to create and verify your account, log you in, reset your password and send security messages.</li>' +
+            '<li><b>Date of birth</b> - to check your age and to adjust age-related features.</li>' +
+            '<li><b>Gender (male / female)</b> - stored on your profile.</li>' +
+            '<li><b>Username and password</b> - your username identifies you on JB HUB. Your password is handled by Firebase Authentication; JB HUB does not keep it in its database.</li>' +
+            '<li><b>What you create</b> - notes, chat messages, bug reports / suggestions and game scores.</li>' +
+            '<li><b>Security data</b> - wrong-password counters used to protect accounts. A counter for your network is saved with a one-way hash of your IP address (not the address itself) for up to about 1 hour, and a counter for your account (linked to your email) that can lock the account after 10 wrong passwords, for up to 30 days. We also keep your online status and sign-in session information.</li>' +
+            '<li><b>On your device</b> - if you choose "Save this account on this device", your username is kept in your browser; if you also choose to save your login, your password is kept there encrypted. Use this only on your own device.</li>' +
+            '</ul>' +
+            '<h3>3. What is public and what is private</h3>' +
+            '<ul>' +
+            '<li><b>Public to other signed-in users:</b> your username, your game scores on the leaderboards and your messages in the global chat.</li>' +
+            '<li><b>Private (only you and JB HUB administrators can see):</b> your notes, bug reports and suggestions, date of birth and gender.</li>' +
+            '<li><b>Email:</b> to let you log in with your username, JB HUB looks up the email linked to a username before you sign in. This means the email linked to a username can currently be read by the login system, and technically by anyone who knows your exact username. Please use an email address you are comfortable with. Administrators can also see it.</li>' +
+            '<li><b>Administrators</b> can view account data and content when needed to moderate, fix problems and keep JB HUB safe.</li>' +
+            '</ul>' +
+            '<h3>4. Your choices</h3>' +
+            '<p>You can change your username, email and password in the Account section. You can delete your account at any time there: this removes your profile, notes, bug reports, chat messages, game scores and your login. Chat messages normally disappear after about 24 hours anyway.</p>' +
+            '<h3>5. Rules of use</h3>' +
+            '<ul>' +
+            '<li>Give true information (your own email and real date of birth).</li>' +
+            '<li>Keep your password secret. You are responsible for what happens on your account.</li>' +
+            '<li>Do not cheat on leaderboards, hack, attack or try to bypass the security of JB HUB.</li>' +
+            '<li>Do not spam, harass, threaten or impersonate others, and do not post illegal, harmful, hateful or sexual content or other people\u2019s private information.</li>' +
+            '<li>Administrators may remove content, suspend, ban or delete accounts that break these rules.</li>' +
+            '</ul>' +
+            '<h3>6. Age</h3>' +
+            '<p>You must give your real date of birth. If you are below the age at which you may use online services on your own in your country, you need the permission of a parent or guardian.</p>' +
+            '<h3>7. The service</h3>' +
+            '<p>JB HUB is free and provided \u201Cas is\u201D. It may change, pause or stop, and data such as notes or scores could be lost, so keep your own copy of anything important. To the extent the law allows, we are not responsible for losses from using JB HUB. Your data is processed with Google Firebase (login and database), and your IP address may be looked up through your own site host or a service such as ipify only to protect against password guessing.</p>' +
+            '<h3>8. Changes and contact</h3>' +
+            '<p>These terms may be updated. Questions or requests about your data: use the Bug Reports / Suggestions section in JB HUB or the contact details on the About page.</p>';
+
+        window.openTermsModal = function (checkboxId) {
+            if (document.getElementById('terms-overlay')) return;
+            const prevOverflow = document.body.style.overflow;
+            const ov = document.createElement('div');
+            ov.id = 'terms-overlay';
+            ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Terms and Conditions');
+            ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px;';
+            ov.innerHTML =
+                '<style>#terms-body h3{margin:14px 0 4px;font-size:14px;color:#c4b5fd}#terms-body p,#terms-body li{font-size:13px;line-height:1.5;color:#d1d5db;margin:0 0 6px}#terms-body ul{margin:0 0 6px;padding-left:18px;list-style:disc}</style>' +
+                '<div style="width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column;background:#0f0f1a;border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);color:#fff;font-family:system-ui,sans-serif">' +
+                    '<div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1);font-weight:700;font-size:15px">Terms &amp; Conditions and Privacy Notice</div>' +
+                    '<div id="terms-body" style="padding:12px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch">' + TERMS_HTML + '</div>' +
+                    '<div style="padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">' +
+                        '<button type="button" id="terms-close-btn" style="padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:13px;font-weight:600">Close</button>' +
+                        (checkboxId ? '<button type="button" id="terms-agree-btn" style="padding:9px 16px;border-radius:10px;background:linear-gradient(90deg,#9333ea,#4f46e5);color:#fff;font-size:13px;font-weight:700">I agree</button>' : '') +
+                    '</div>' +
+                '</div>';
+            document.body.appendChild(ov);
+            document.body.style.overflow = 'hidden';
+            function close() { document.removeEventListener('keydown', onKey, true); ov.remove(); document.body.style.overflow = prevOverflow; }
+            function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+            document.addEventListener('keydown', onKey, true);
+            ov.addEventListener('click', e => { if (e.target === ov) close(); });
+            document.getElementById('terms-close-btn').addEventListener('click', close);
+            const agree = document.getElementById('terms-agree-btn');
+            if (agree) agree.addEventListener('click', () => { const b = document.getElementById(checkboxId); if (b) b.checked = true; close(); });
+            document.getElementById('terms-close-btn').focus();
+        };
+        // the tick is required: returns false (and tells the person) if it is not ticked
+        function requireTerms(checkboxId) {
+            const box = document.getElementById(checkboxId);
+            if (box && box.checked) return true;
+            showToast('Please tick the box to agree to the Terms & Conditions to continue.', 'error');
+            if (box) {
+                try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); box.focus(); } catch (e) {}
+                const l = box.closest('label');
+                if (l) { l.style.outline = '2px solid rgba(239,68,68,.8)'; l.style.padding = '4px'; setTimeout(() => { l.style.outline = ''; l.style.padding = ''; }, 2500); }
+            }
+            return false;
+        }
+
         // ===== Login captcha: required after more than 3 wrong login attempts =====
         const LOGIN_FAIL_LIMIT = 3;                    // after this many wrong attempts the captcha appears
         const LOGIN_FAIL_RESET_MS = 30 * 60 * 1000;    // old failures are forgotten after 30 minutes
@@ -3976,6 +4068,7 @@
             const password = document.getElementById('password').value;
 
             if (isSignupMode) {
+                if (!requireTerms('terms-checkbox')) return;     // the Terms must be ticked before anything else happens
                 const typedCap = (document.getElementById('signup-captcha-input').value || '').trim();
                 if (!typedCap) { showToast("Please enter the captcha characters", "error"); return; }
                 if (typedCap !== signupCaptchaCode) {
