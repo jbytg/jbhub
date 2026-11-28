@@ -233,6 +233,10 @@
         const dismissedLiveNotes = new Set();
         const serverNow = () => Date.now() + liveNoteOffset; // Firebase server clock, so wrong phone clocks do not matter
 
+        // The long "verifying" screen is for the FIRST visit in a browser tab. After that (login -> dashboard -> logout ...) the same checks
+        // still run, silently in the background, and the screen only comes back if something is wrong.
+        const JB_STARTUP_KEY = 'jb_startup_ok';
+        let jbQuickMode = document.documentElement.classList.contains('jb-quick');
         let startupDone = false, dropToastTimer = null, dropToastShown = false;
         db.ref('.info/connected').on('value', (snap) => {
             isFirebaseConnected = snap.val() === true;
@@ -413,6 +417,12 @@
 
         function showStartupProblem(result, waitedMs) {
             startupFailed = true;
+            if (jbQuickMode) {   // the silent check failed: bring the full screen (with the retry button) back
+                jbQuickMode = false;
+                document.documentElement.classList.remove('jb-quick');
+                const scr0 = document.getElementById('startup-screen');
+                if (scr0) { scr0.classList.remove('hidden'); scr0.style.opacity = ''; scr0.style.transition = ''; }
+            }
             setStartupState('failed');
             setStartupText("Can't connect to server", startupDiag && !startupDiag.online ? 'You seem to be offline. Your account is not affected.' : 'This is a connection problem. Your account is not affected.');
             const act = startupEl('startup-actions'); if (act) act.classList.remove('hidden');
@@ -441,8 +451,10 @@
             startupRun++; clearInterval(startupTicker); clearTimeout(startupRetryTimer);
             startupDone = true; startupFailed = false;
             window.__bootReady = true; clearTimeout(window.__bootTimer);
+            try { sessionStorage.setItem(JB_STARTUP_KEY, String(Date.now())); } catch (e) {}
             const el = startupEl('startup-screen');
-            if (el) {
+            if (el && jbQuickMode) { el.classList.add('hidden'); stopStartupTips(); stopLowAnimation(); sxStopCipher(); }
+            else if (el) {
                 setStartupText('Securing your session…', 'Finishing the last checks…');
                 const extra = sxFinish();   // the remaining checklist steps tick off one by one, then the lock closes
                 setTimeout(() => {
@@ -465,6 +477,7 @@
             const t0 = Date.now();
             if (!auto) {
                 startupFailed = false;
+                if (!jbQuickMode) {
                 setStartupState('connecting');
                 const act = startupEl('startup-actions'); if (act) act.classList.add('hidden');
                 const pb = startupEl('startup-problems'); if (pb) pb.classList.add('hidden');
@@ -472,6 +485,7 @@
                 sxReset();
                 setStartupText('Securing your connection…', SX_SUBS[1]);
                 startupTicker = setInterval(() => tickStartup(run, t0), 1000);
+                }
             } else {
                 const det = startupEl('startup-details'); if (det) det.textContent = 'Trying again…';
             }

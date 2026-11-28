@@ -941,3 +941,6 @@
             .glass:hover { background-image: none !important; }
         }
         /* ===== end extra motion pack ===== */
+
+/* Same tab, recent successful startup check: no startup screen flash (it returns only if the silent check fails) */
+html.jb-quick #startup-screen{display:none!important}

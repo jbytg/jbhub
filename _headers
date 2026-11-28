@@ -28,3 +28,6 @@
 
 /style.css
   Cache-Control: no-cache
+
+/tailwind.js
+  Cache-Control: no-cache
