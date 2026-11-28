@@ -13,3 +13,18 @@
 
 /index.html
   Cache-Control: no-cache
+
+# The workspace page is private: never cached, never indexed. (It also only opens right after logging in on index.html.)
+/dashboard.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/dashboard
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/app.js
+  Cache-Control: no-cache
+
+/style.css
+  Cache-Control: no-cache

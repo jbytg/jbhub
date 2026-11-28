@@ -53,7 +53,10 @@ Low-graphics mode, animation disabling, reduced-motion support, keyboard focus o
 
 ```text
 JB-HUB/
-├── index.html                 main application
+├── index.html                 login / sign-up page (public)
+├── dashboard.html             workspace: notes, chat, arcade, account, admin (opens only right after login)
+├── app.js                     code shared by both pages (Firebase, helpers, security, startup check)
+├── style.css                  all design for both pages
 ├── about_us.html              About Us page
 ├── jb-ai.js                   JB AI assistant
 ├── logo.png
@@ -93,7 +96,7 @@ Checklist before every release:
 Report security problems privately (see `.well-known/security.txt`), not in the public chat.
 
 ## 🧑‍💻 Development checklist
-1. Edit `index.html`.
+1. Edit `index.html` (login), `dashboard.html` (workspace), `app.js` (shared code) or `style.css` (design).
 2. Test sign-up, login (username / email / Google), logout.
 3. Test notes, chat, bug reports, rename, account delete.
 4. Test every game and its leaderboard.
