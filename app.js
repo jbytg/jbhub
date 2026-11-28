@@ -326,7 +326,8 @@
                 try {
                     const r = await Promise.race([firebase.appCheck().getToken(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
                     d.appCheck = (r && r.token && !r.error) ? 'ok' : 'failed';
-                } catch (e) { d.appCheck = 'failed'; }
+                    if (r && r.error) d.appCheckError = String(r.error.code || r.error.message || r.error).slice(0, 90);
+                } catch (e) { d.appCheck = 'failed'; d.appCheckError = String((e && (e.code || e.message)) || e).slice(0, 90); }
             }
             return d;
         }
@@ -431,7 +432,7 @@
             const det = startupEl('startup-details');
             if (det) {
                 const d = startupDiag || {};
-                det.textContent = 'Internet: ' + (d.online ? 'connected' : 'offline') + ' · Security check: ' + (d.appCheck || 'unknown') +
+                det.textContent = 'Internet: ' + (d.online ? 'connected' : 'offline') + ' · Security check: ' + (d.appCheck || 'unknown') + (d.appCheckError ? ' (' + d.appCheckError + ')' : '') + ' · Site: ' + location.hostname +
                     ' · Connection: ' + (d.mode || 'standard') + ' · Reason: ' + (result && result.reason || 'unknown') + ' · Waited ' + Math.round((waitedMs || 0) / 1000) + ' s · Retrying automatically…';
             }
         }
@@ -1681,7 +1682,12 @@
         const JB_TICKET_MAX_AGE_MS = 5 * 60 * 1000;
         // The login page leaves ONE pass for the dashboard page (kept only in this browser tab, never shared with other tabs or sites).
         function jbSaveDashboardTicket(usernameKey) {
-            try { sessionStorage.setItem(JB_TICKET_KEY, JSON.stringify({ k: String(usernameKey), sid: mySessionId, t: Date.now() })); return true; } catch (e) { return false; }
+            try {
+                // n / c are only for the welcome screen (shown at once on the dashboard page); the dashboard re-checks everything itself
+                const cu = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+                sessionStorage.setItem(JB_TICKET_KEY, JSON.stringify({ k: String(usernameKey), sid: mySessionId, t: Date.now(), n: cu && cu.username ? String(cu.username).slice(0, 40) : '', c: cu && cu.dob ? String(getAgeCategory(cu.dob)).slice(0, 40) : '' }));
+                return true;
+            } catch (e) { return false; }
         }
         // Reading the pass also DELETES it, so a refresh, a bookmark, a copied link or a second tab can never reuse it.
         function jbTakeDashboardTicket() {

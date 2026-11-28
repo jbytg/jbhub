@@ -23,13 +23,13 @@
 /jb-ai.js
   Cache-Control: no-cache
 
-# The workspace page is private: never cached, never indexed. (It also only opens right after logging in on index.html.)
+# The workspace page is private: never indexed (checked for changes on every visit, so it is small to reload). (It also only opens right after logging in on index.html.)
 /dashboard.html
-  Cache-Control: no-store
+  Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow, noarchive
 
 /dashboard
-  Cache-Control: no-store
+  Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow, noarchive
 
 /app.js

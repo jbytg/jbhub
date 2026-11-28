@@ -33,13 +33,13 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://www.google.com" crossorigin>
-    <script src="tailwind.js?v=20261128a"></script>
+    <script src="tailwind.js?v=20261128b"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-check-compat.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261128a">
+    <link rel="stylesheet" href="style.css?v=20261128b">
 </head>
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
 <noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB</h1><p>JavaScript is required. Please enable it and log in again at <a href="index.html" style="color:#a78bfa">index.html</a>.</p></div></noscript>
@@ -213,12 +213,38 @@
         </div>
     </div>
 
-    <!-- Shown for a moment while the workspace checks your login (removed by the page script) -->
-    <div id="jb-gate-loader" style="position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;">
-        <div style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(168,85,247,.25);border-top-color:#c084fc;animation:jbGateSpin .9s linear infinite;"></div>
-        <div style="font:600 14px/1.2 system-ui,sans-serif;color:#d1d5db;letter-spacing:.02em;">Opening your workspace…</div>
+    <!-- Windows 11 Style Welcome Overlay -->
+    <div id="win-welcome-screen" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xl hidden flex flex-col items-center justify-center p-4 win-welcome">
+        <div id="win-welcome-avatar" class="w-24 h-24 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-4xl font-bold shadow-2xl mb-6 shadow-purple-500/50 text-white uppercase">
+            <i class="fa fa-user text-white"></i>
+        </div>
+        <h2 id="win-welcome-name" class="text-3xl sm:text-4xl font-light tracking-wide text-white mb-2 text-center">Welcome</h2>
+        <p id="win-welcome-classification" class="text-sm text-purple-300 tracking-wider font-medium mb-4 text-center"></p>
+        <div class="sx-welcome-chip"><i class="fa fa-lock"></i><span>SECURE SESSION ACTIVE</span></div>
+        <p class="text-xs text-gray-400 tracking-widest uppercase font-semibold">Preparing your workspace...</p>
+        <div class="mt-6 flex space-x-1.5">
+            <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce"></div>
+            <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce [animation-delay:0.2s]"></div>
+            <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce [animation-delay:0.4s]"></div>
+        </div>
     </div>
-    <style>@keyframes jbGateSpin{to{transform:rotate(360deg)}}</style>
+
+    <script>
+        // Open on the welcome screen at once (before anything else loads) - but ONLY when the login page just left a fresh pass in this tab.
+        // This only shows the greeting; the real access check happens in the page script below.
+        (function () {
+            try {
+                var t = JSON.parse(sessionStorage.getItem('jb_dash_ticket') || 'null');
+                if (!t || typeof t.k !== 'string' || !(Date.now() - Number(t.t) < 300000)) return;
+                var w = document.getElementById('win-welcome-screen'); if (!w) return;
+                var nm = String(t.n || t.k).slice(0, 40);
+                document.getElementById('win-welcome-name').textContent = 'Welcome, ' + nm;
+                if (t.c) document.getElementById('win-welcome-classification').textContent = 'Age Category: ' + String(t.c).slice(0, 40);
+                document.getElementById('win-welcome-avatar').textContent = nm.charAt(0).toUpperCase() || 'U';
+                w.classList.remove('hidden'); window.__jbWelcomeAt = Date.now();
+            } catch (e) {}
+        })();
+    </script>
 
     <div id="app" class="w-full max-w-4xl z-10 flex flex-col items-center">
         <div id="dashboard-view" class="glass p-4 sm:p-6 w-full hidden flex flex-col">
@@ -230,7 +256,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261128a"></script>
+    <script src="app.js?v=20261128b"></script>
     <script>
 
         let notesData = [];
@@ -6207,9 +6233,17 @@
         //     (so a newer login on another device always wins)
         //  4. the account is not banned
         // Anything else sends the visitor to the login page. (The database rules stay the real protection of the data.)
-        // the small "Opening your workspace" spinner that fills the moment while the login is being checked
-        function jbHideGateLoader() { const l = document.getElementById('jb-gate-loader'); if (l) l.remove(); }
-        setTimeout(jbHideGateLoader, 20000);   // never leave it on screen if something hangs
+        // ----- Welcome screen: it is already showing (see the small script above); it leaves once the workspace is ready behind it -----
+        let jbWelcomeEnded = false;
+        function jbEndWelcome(force) {
+            if (jbWelcomeEnded) return;
+            jbWelcomeEnded = true;
+            const w = document.getElementById('win-welcome-screen'); if (!w) return;
+            const min = document.body.classList.contains('perf-disable-animations') ? 600 : 1400;
+            const wait = force ? 0 : Math.max(0, min - (Date.now() - (window.__jbWelcomeAt || Date.now())));
+            setTimeout(() => { w.onclick = null; fadeOutAndHide(w, () => {}); }, wait);
+        }
+        setTimeout(() => jbEndWelcome(true), 20000);   // never leave it on screen if something hangs
         async function jbDashboardGate() {
             const deny = (type) => { currentUser = null; jbGoToLogin({ type: type || 'denied' }); };
             try {
@@ -6232,17 +6266,23 @@
                 if (Object.prototype.hasOwnProperty.call(val, 'password')) delete val.password;
                 currentUser = val;
                 mySessionId = ticket.sid;
+                try {   // show the verified details on the welcome screen
+                    const nm = document.getElementById('win-welcome-name'); if (nm) nm.textContent = 'Welcome, ' + currentUser.username;
+                    const cl = document.getElementById('win-welcome-classification'); if (cl) cl.textContent = 'Age Category: ' + getAgeCategory(currentUser.dob);
+                    const av = document.getElementById('win-welcome-avatar'); if (av) av.textContent = String(currentUser.username || 'U').charAt(0).toUpperCase();
+                } catch (e) {}
                 setupPresence(ticket.k);
                 setupBanWatcher(ticket.k);
                 setupSessionWatcher(ticket.k);
                 if (globalSettings.shutdown && globalSettings.shutdown.enabled && !currentUser.isAdmin) {
-                    jbHideGateLoader();
+                    jbEndWelcome(true);
                     showShutdownScreen();
                     lastAppliedShutdownConfigStr = JSON.stringify(globalSettings.shutdown || {});
                     return;
                 }
-                await enterDashboard();
-                jbHideGateLoader();
+                await enterDashboard();            // the workspace opens behind the welcome screen ...
+                const w0 = document.getElementById('win-welcome-screen'); if (w0) w0.onclick = () => jbEndWelcome(true);   // tap anywhere to skip
+                jbEndWelcome(false);               // ... which fades away once it has been shown long enough
             } catch (err) {
                 jbLogErr('dashboard gate', err);
                 deny('denied');
@@ -6253,6 +6293,6 @@
         jbDashboardGate();
     </script>
     <!-- JB AI assistant (separate file) -->
-    <script src="jb-ai.js?v=20261128a"></script>
+    <script src="jb-ai.js?v=20261128b"></script>
 </body>
 </html>
