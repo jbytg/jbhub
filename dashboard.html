@@ -33,13 +33,13 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://www.google.com" crossorigin>
-    <script src="tailwind.js"></script>
+    <script src="tailwind.js?v=20261128a"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-check-compat.js"></script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261128a">
 </head>
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
 <noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB</h1><p>JavaScript is required. Please enable it and log in again at <a href="index.html" style="color:#a78bfa">index.html</a>.</p></div></noscript>
@@ -213,6 +213,13 @@
         </div>
     </div>
 
+    <!-- Shown for a moment while the workspace checks your login (removed by the page script) -->
+    <div id="jb-gate-loader" style="position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;">
+        <div style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(168,85,247,.25);border-top-color:#c084fc;animation:jbGateSpin .9s linear infinite;"></div>
+        <div style="font:600 14px/1.2 system-ui,sans-serif;color:#d1d5db;letter-spacing:.02em;">Opening your workspace…</div>
+    </div>
+    <style>@keyframes jbGateSpin{to{transform:rotate(360deg)}}</style>
+
     <div id="app" class="w-full max-w-4xl z-10 flex flex-col items-center">
         <div id="dashboard-view" class="glass p-4 sm:p-6 w-full hidden flex flex-col">
             <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6 pl-12 min-h-[2.5rem]">
@@ -223,7 +230,7 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=20261128a"></script>
     <script>
 
         let notesData = [];
@@ -6200,38 +6207,42 @@
         //     (so a newer login on another device always wins)
         //  4. the account is not banned
         // Anything else sends the visitor to the login page. (The database rules stay the real protection of the data.)
+        // the small "Opening your workspace" spinner that fills the moment while the login is being checked
+        function jbHideGateLoader() { const l = document.getElementById('jb-gate-loader'); if (l) l.remove(); }
+        setTimeout(jbHideGateLoader, 20000);   // never leave it on screen if something hangs
         async function jbDashboardGate() {
             const deny = (type) => { currentUser = null; jbGoToLogin({ type: type || 'denied' }); };
             try {
                 const ticket = jbTakeDashboardTicket();
                 if (!ticket) { deny('denied'); return; }
+                // everything is asked at the same time (the settings do not even wait for the login to be restored)
+                const settingsP = new Promise(r => { const tm = setTimeout(r, 3000); db.ref('settings').once('value').then(sn => { clearTimeout(tm); if (sn.exists()) { globalSettings = sn.val(); if (!globalSettings.maintenance) globalSettings.maintenance = {}; if (!globalSettings.shutdown) globalSettings.shutdown = { enabled: false, mediaType: 'none', mediaUrl: '', customHtml: '', websiteUrl: '', message: '' }; } r(); }, () => { clearTimeout(tm); r(); }); });
                 const au = await waitForAuthReady();
                 if (!au || au.emailVerified !== true) { deny('denied'); return; }
-                const recs = await findOwnRecords(au.uid);
+                const [recs, ban, isAdmin] = await Promise.all([findOwnRecords(au.uid), readMyBan(), loadIsAdmin(au.uid), settingsP]);
                 const rec = recs.find(r => r.key === ticket.k);
                 if (!rec || !rec.val || rec.val.activeSession !== ticket.sid) { deny('denied'); return; }
-                const ban = await readMyBan();
                 if (ban && ban.isBanned) {
                     const expired = ban.type === 'temporary' && ban.unbanAt && Date.now() >= ban.unbanAt;
                     if (expired) { try { await myBanRef().remove(); } catch (e) {} }
                     else { try { await auth.signOut(); } catch (e) {} currentUser = null; jbGoToLogin({ type: 'ban', ban: ban }); return; }
                 }
                 const val = Object.assign({}, rec.val);
-                val.isAdmin = await loadIsAdmin(au.uid);          // admin rights come from /admins, never from the user record
+                val.isAdmin = isAdmin;                             // admin rights come from /admins, never from the user record
                 if (Object.prototype.hasOwnProperty.call(val, 'password')) delete val.password;
                 currentUser = val;
                 mySessionId = ticket.sid;
-                // make sure the newest settings (shutdown / maintenance) are known before anything is shown
-                await new Promise(r => { const tm = setTimeout(r, 3000); db.ref('settings').once('value').then(sn => { clearTimeout(tm); if (sn.exists()) { globalSettings = sn.val(); if (!globalSettings.maintenance) globalSettings.maintenance = {}; if (!globalSettings.shutdown) globalSettings.shutdown = { enabled: false, mediaType: 'none', mediaUrl: '', customHtml: '', websiteUrl: '', message: '' }; } r(); }, () => { clearTimeout(tm); r(); }); });
                 setupPresence(ticket.k);
                 setupBanWatcher(ticket.k);
                 setupSessionWatcher(ticket.k);
                 if (globalSettings.shutdown && globalSettings.shutdown.enabled && !currentUser.isAdmin) {
+                    jbHideGateLoader();
                     showShutdownScreen();
                     lastAppliedShutdownConfigStr = JSON.stringify(globalSettings.shutdown || {});
                     return;
                 }
                 await enterDashboard();
+                jbHideGateLoader();
             } catch (err) {
                 jbLogErr('dashboard gate', err);
                 deny('denied');
@@ -6242,6 +6253,6 @@
         jbDashboardGate();
     </script>
     <!-- JB AI assistant (separate file) -->
-    <script src="jb-ai.js"></script>
+    <script src="jb-ai.js?v=20261128a"></script>
 </body>
 </html>
