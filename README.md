@@ -2,7 +2,7 @@
 
 > **JB HUB** — a free, ad-free cloud workspace and Cyber Arcade built with HTML, CSS, JavaScript, Tailwind CSS, Firebase and Font Awesome.
 
-🌐 **Live website:** https://jbhub.ryzn.pro/
+🌐 **Live website:** https://hub.jbnet.dpdns.org/
 
 ## ✨ Overview
 
@@ -105,7 +105,7 @@ Report security problems privately (see `.well-known/security.txt`), not in the 
 Modern browsers on Windows, Android, Linux, macOS, ChromeOS and iOS.
 
 ## 🌐 Links
-- **Website:** https://jbhub.ryzn.pro/
+- **Website:** https://hub.jbnet.dpdns.org/
 - **Brand:** JB YT GAMER
 
 ## 📜 License

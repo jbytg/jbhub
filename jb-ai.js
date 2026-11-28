@@ -11,7 +11,7 @@
   /* ---------------- 1. KNOWLEDGE BASE ---------------- */
   const SITE = {
     name: 'JB HUB',
-    url: 'https://jbhub.ryzn.pro/',
+    url: 'https://hub.jbnet.dpdns.org/',
     credit: 'JB YT GAMER',
     owner: 'Johan Biju',
     email: 'johanbiju15@gmail.com'
