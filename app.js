@@ -416,9 +416,26 @@
                 <p style="font-size:11px;color:#9ca3af;margin-top:4px;">Still stuck? Email <a href="mailto:${OWNER_EMAIL}" style="color:#d8b4fe;text-decoration:underline;">${OWNER_EMAIL}</a> and say what you see on this screen.</p>`;
         }
 
+        // Small notice (instead of the full "connecting" screen) while the server cannot be reached and saved accounts are shown
+        function jbShowConnBanner() {
+            if (document.getElementById('jb-conn-banner')) return;
+            const b = document.createElement('div'); b.id = 'jb-conn-banner'; b.setAttribute('role', 'status');
+            b.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9500;max-width:92vw;display:flex;gap:10px;align-items:center;padding:9px 14px;border-radius:12px;background:rgba(60,38,6,.94);border:1px solid rgba(251,191,36,.55);color:#fde68a;font:600 12px/1.3 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+            const t = document.createElement('span'); t.textContent = "Can't reach the server yet - trying again. Your saved accounts are safe.";
+            const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Details';
+            bt.style.cssText = 'flex:none;padding:4px 10px;border-radius:8px;border:1px solid rgba(251,191,36,.6);background:rgba(251,191,36,.15);color:#fde68a;font:700 12px system-ui,sans-serif;cursor:pointer';
+            bt.onclick = function () {
+                jbQuickMode = false; document.documentElement.classList.remove('jb-quick'); b.remove();
+                const scr = document.getElementById('startup-screen'); if (scr) { scr.classList.remove('hidden'); scr.style.opacity = ''; scr.style.transition = ''; }
+            };
+            b.appendChild(t); b.appendChild(bt); document.body.appendChild(b);
+        }
+        function jbHideConnBanner() { const b = document.getElementById('jb-conn-banner'); if (b) b.remove(); }
         function showStartupProblem(result, waitedMs) {
             startupFailed = true;
-            if (jbQuickMode) {   // the silent check failed: bring the full screen (with the retry button) back
+            if (jbQuickMode && document.body.classList.contains('jb-has-saved')) {
+                jbShowConnBanner();   // saved accounts stay usable: only a small notice, the full diagnostics are one tap away
+            } else if (jbQuickMode) {   // the silent check failed: bring the full screen (with the retry button) back
                 jbQuickMode = false;
                 document.documentElement.classList.remove('jb-quick');
                 const scr0 = document.getElementById('startup-screen');
@@ -453,6 +470,7 @@
             startupDone = true; startupFailed = false;
             window.__bootReady = true; clearTimeout(window.__bootTimer);
             try { sessionStorage.setItem(JB_STARTUP_KEY, String(Date.now())); } catch (e) {}
+            jbHideConnBanner();
             const el = startupEl('startup-screen');
             if (el && jbQuickMode) { el.classList.add('hidden'); stopStartupTips(); stopLowAnimation(); sxStopCipher(); }
             else if (el) {
