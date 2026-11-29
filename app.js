@@ -470,6 +470,7 @@
             startupDone = true; startupFailed = false;
             window.__bootReady = true; clearTimeout(window.__bootTimer);
             try { sessionStorage.setItem(JB_STARTUP_KEY, String(Date.now())); } catch (e) {}
+            try { sessionStorage.removeItem('jb_repair_done'); } catch (e) {}
             jbHideConnBanner();
             const el = startupEl('startup-screen');
             if (el && jbQuickMode) { el.classList.add('hidden'); stopStartupTips(); stopLowAnimation(); sxStopCipher(); }
@@ -512,6 +513,14 @@
             if (!navigator.onLine && !auto) setStartupText('Securing your connection…', 'Your device says it is offline – checking anyway…');
             let result = await probeServer(auto ? 8000 : (navigator.onLine ? STARTUP_FAIL_MS : 6000));
             if (run !== startupRun) return;
+            // "Permission denied" while App Check is on usually means an old/invalid cached security token: fetch a fresh one and try again
+            if (!result.ok && result.reason === 'denied' && appCheckActive) {
+                setStartupText('Still connecting…', 'Refreshing the security check…');
+                sxRender();
+                try { await Promise.race([firebase.appCheck().getToken(true), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}
+                result = await probeServer(STARTUP_FAIL_MS);
+                if (run !== startupRun) return;
+            }
             // Networks that block WebSockets: switch to the slower but more compatible long-polling connection and try once more
             if (!result.ok && result.reason !== 'denied' && navigator.onLine && enableCompatMode()) {
                 setStartupText('Still connecting…', 'Trying a more compatible connection method…');
@@ -523,10 +532,34 @@
             if (result.ok) { if (compatModeOn) rememberCompatMode(); finishStartup(); return; }
             startupDiag = await diagnoseStartup();
             if (run !== startupRun) return;
+            // First failure in this tab and the device is online: clear the old connection data automatically (same as the Repair button), once
+            let repairedAlready = true; try { repairedAlready = !!sessionStorage.getItem('jb_repair_done'); } catch (e) {}
+            if (!auto && !repairedAlready && navigator.onLine) { window.jbRepairConnection(); return; }
             showStartupProblem(result, Date.now() - t0);
             startupRetryTimer = setTimeout(() => runStartupCheck(true), STARTUP_AUTO_RETRY_MS);
         }
 
+        // ----- Repair connection -----
+        // Some browsers keep old connection data (an outdated security-check token, the stored Firebase login, a forced connection mode) that
+        // makes the server unreachable until the visitor clears the browser data by hand. This clears ONLY that data, then reloads.
+        // Saved accounts and every other JB HUB setting stay untouched.
+        window.jbRepairConnection = async function () {
+            try { sessionStorage.setItem('jb_repair_done', '1'); } catch (e) {}
+            try { setStartupText('Repairing the connection…', 'Clearing old connection data on this device. Your saved accounts stay.'); } catch (e) {}
+            try { localStorage.removeItem('jb_net_mode'); } catch (e) {}
+            try { Object.keys(localStorage).filter(k => /^firebase[:-]/i.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+            try { Object.keys(sessionStorage).filter(k => /^firebase[:-]/i.test(k)).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+            try { await Promise.race([firebase.app().delete(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}   // closes the open connections so the stored data can be removed
+            try {
+                let names = ['firebaseLocalStorageDb', 'firebase-app-check-database', 'firebase-heartbeat-database', 'firebase-installations-database'];
+                if (indexedDB.databases) { const dbs = await indexedDB.databases(); names = names.concat(dbs.map(d => d.name).filter(n => n && /^firebase/i.test(n))); }
+                await Promise.all(Array.from(new Set(names)).map(n => new Promise(res => { try { const rq = indexedDB.deleteDatabase(n); rq.onsuccess = rq.onerror = rq.onblocked = () => res(); } catch (e) { res(); } setTimeout(res, 1500); })));
+            } catch (e) {}
+            try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) {}
+            try { if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); regs.forEach(r => r.unregister()); } } catch (e) {}
+            try { sessionStorage.removeItem(JB_STARTUP_KEY); } catch (e) {}
+            window.location.reload();
+        };
         window.retryStartup = function () { runStartupCheck(false); };
         window.addEventListener('online', () => { if (!startupDone) runStartupCheck(false); });
 
