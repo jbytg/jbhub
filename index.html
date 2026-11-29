@@ -95,8 +95,8 @@
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
 <noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB – free cloud notes and arcade</h1><p>JB HUB is a free, ad-free web app with private cloud notes, 11 browser games (Cyber Snake, Memory Match, Flappy Bird, Breakout, 2048, Glitch Hunter, Neon Dodger, Space Invaders, Cyber Runner, Stack Tower, Neon Racer), global chat and leaderboards, plus JB TV with 10,000+ channels.</p><p>JB HUB needs JavaScript to run. <a href="/about_us.html" style="color:#7dd3fc">Read more about JB HUB</a>.</p></div></noscript>
     <script>
-        // Same tab, recent successful check -> skip the long startup screen (checks still run silently; see app.js)
-        try { var _jt = Number(sessionStorage.getItem('jb_startup_ok')); if (_jt > 0 && Date.now() - _jt < 1800000) document.documentElement.classList.add('jb-quick'); } catch (e) {}
+        // Opening or refreshing this page always shows the startup screen. It is skipped only right after logging out from the dashboard in this same tab (checks still run silently; see app.js)
+        try { var _jt = Number(sessionStorage.getItem('jb_startup_ok')); var _fl = JSON.parse(sessionStorage.getItem('jb_flash') || 'null'); if (_jt > 0 && Date.now() - _jt < 1800000 && _fl && _fl.type === 'loggedout') document.documentElement.classList.add('jb-quick'); } catch (e) {}
         /* Graphics mode: applied immediately so there is no flash of the wrong look. Default = medium. */
         (function () {
             var m = "medium";
@@ -113,7 +113,7 @@
             }, 25000);
             try {
                 var sa = JSON.parse(localStorage.getItem("jb_saved_accounts") || "[]");
-                if (Array.isArray(sa) && sa.length) { document.body.classList.add("jb-has-saved", "jb-chooser-mode"); document.documentElement.classList.add("jb-quick"); }   // saved accounts are local: show them at once, check the server silently
+                if (Array.isArray(sa) && sa.length) document.body.classList.add("jb-has-saved", "jb-chooser-mode");
             } catch (e) {}
             if (m === "low") document.body.classList.add("perf-low-graphics", "perf-disable-animations");
         })();
@@ -1836,6 +1836,31 @@
             } catch (e) { return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); }
         }
 
+        // ----- "Logging you in..." screen: covers the short wait while the dashboard page loads (no blank background) -----
+        function jbShowLoginTransition() {
+            document.getElementById('auth-view')?.classList.add('hidden');
+            document.getElementById('about-view')?.classList.add('hidden');
+            if (document.getElementById('jb-login-transition')) return;
+            const st = document.createElement('style');
+            st.textContent = '@keyframes jbLoginSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#jb-login-transition .jb-lt-spin{animation:none!important}}';
+            document.head.appendChild(st);
+            const o = document.createElement('div'); o.id = 'jb-login-transition'; o.setAttribute('role', 'status'); o.setAttribute('aria-live', 'polite');
+            o.style.cssText = 'position:fixed;inset:0;z-index:9400;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(5,3,15,.9);opacity:0;transition:opacity .25s ease;text-align:center;padding:24px';
+            const sp = document.createElement('div'); sp.className = 'jb-lt-spin';
+            sp.style.cssText = 'width:54px;height:54px;border-radius:50%;border:4px solid rgba(168,85,247,.25);border-top-color:#c084fc;animation:jbLoginSpin .85s linear infinite';
+            const t1 = document.createElement('div'); t1.textContent = 'Logging you in…'; t1.style.cssText = 'font:800 22px/1.2 system-ui,sans-serif;color:#fff;letter-spacing:.01em';
+            const t2 = document.createElement('div'); t2.id = 'jb-lt-sub'; t2.textContent = 'Opening your workspace'; t2.style.cssText = 'font:500 14px/1.4 system-ui,sans-serif;color:#c4b5fd';
+            o.appendChild(sp); o.appendChild(t1); o.appendChild(t2); document.body.appendChild(o);
+            requestAnimationFrame(() => { o.style.opacity = '1'; });
+            setTimeout(() => { const s2 = document.getElementById('jb-lt-sub'); if (s2) s2.textContent = 'This is taking longer than usual - check your connection or refresh the page.'; }, 12000);
+        }
+        // Starts loading the dashboard page in the background as soon as someone begins to log in, so it opens faster.
+        let jbDashPrefetched = false;
+        function jbPrefetchDashboard() {
+            if (jbDashPrefetched) return; jbDashPrefetched = true;
+            try { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'dashboard.html'; l.as = 'document'; document.head.appendChild(l); } catch (e) {}
+        }
+        ['focusin', 'pointerdown'].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.closest && e.target.closest('#auth-view')) jbPrefetchDashboard(); }, true));
         function goToDashboard() {
             let ok = false;
             try { ok = !!sessionStorage.getItem(JB_TICKET_KEY); } catch (e) {}
@@ -1844,8 +1869,8 @@
                 try { auth.signOut(); } catch (e) {}
                 return;
             }
-            document.getElementById('auth-view')?.classList.add('hidden');
-            document.getElementById('about-view')?.classList.add('hidden');
+            jbShowLoginTransition();   // "Logging you in..." stays on screen until the dashboard page takes over
+            jbPrefetchDashboard();
             currentUser = null;      // the deliberate page change must not trigger the "leave this page?" warning
             window.location.replace('dashboard.html');
         }
