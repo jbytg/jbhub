@@ -56,6 +56,7 @@
         '• Saved notes appear as cards – you can **edit** or **delete** each one\n' +
         '• To colour words, **highlight them in the box first**, then choose a colour\n' +
         '• Saving needs an internet connection\n' +
+        '• Every member has **10 MB** of notes storage – a bar at the top shows how much is used; delete old notes to free space when it is full (admins have no limit)\n' +
         'Other users cannot see your notes.'
     },
     {
@@ -574,7 +575,7 @@
         '• **An account with this email already exists** – press Login instead (or **Forgot password?**)\n' +
         '• **Password must be at least 6 characters / Passwords do not match** – retype both\n' +
         '• **Please enter your Date of Birth / Select Male or Female** – fill every field\n' +
-        '• **Account Protection: Age must be greater than 1 year** – the date of birth looks wrong, re-check it\n' +
+        '• **Account Protection: You must be at least 5 years old to create an account** – the date of birth looks wrong, re-check it\n' +
         '• **Please complete the human verification test** – tick **Verify as human** and solve the sum'
     },
     {
@@ -676,7 +677,7 @@
       id: 'account_dob',
       title: 'Date of birth & gender',
       keys: ['why dob', 'why date of birth', 'why gender', 'why do you ask age', 'age limit', 'age requirement', 'minimum age', 'how old', 'age restriction', 'too young', 'dob wrong', 'birthday'],
-      answer: 'Sign-up asks for your **date of birth** and **gender** (Male or Female) as part of your profile, and there is a basic age check – you will see **Account Protection: Age must be greater than 1 year** if the date looks wrong. You can edit both later in **Account**.'
+      answer: 'Sign-up asks for your **date of birth** and **gender** (Male or Female) as part of your profile, and there is a basic age check – you will see **Account Protection: You must be at least 5 years old to create an account** if the date looks wrong. You can edit both later in **Account**.'
     },
     {
       id: 'privacy',

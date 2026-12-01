@@ -33,13 +33,13 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://www.google.com" crossorigin>
-    <script src="tailwind.js?v=20261128d"></script>
+    <script src="tailwind.js?v=20261128f"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-check-compat.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261128d">
+    <link rel="stylesheet" href="style.css?v=20261128f">
 </head>
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
 <noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB</h1><p>JavaScript is required. Please enable it and log in again at <a href="index.html" style="color:#a78bfa">index.html</a>.</p></div></noscript>
@@ -257,7 +257,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261128d"></script>
+    <script src="app.js?v=20261128f"></script>
     <script>
 
         let notesData = [];
@@ -1225,9 +1225,34 @@
         }
 
         // --- NOTES TAB ---
+        // ----- Notes storage limit: 10 MB per member, with a "used" bar -----
+        // Admins are exempt (they see everyone's notes, so the total would not mean anything for them): no limit and no bar.
+        const NOTES_LIMIT_BYTES = 10 * 1024 * 1024;
+        function noteBytes(n) { const j = JSON.stringify(n || {}); try { return new TextEncoder().encode(j).length; } catch (e) { return j.length; } }
+        function notesUsedBytes() { return notesData.reduce((s, n) => s + noteBytes(n), 0); }
+        function fmtBytes(b) { if (b < 1024) return b + ' B'; if (b < 1048576) return (b / 1024).toFixed(1) + ' KB'; return (b / 1048576).toFixed(2) + ' MB'; }
+        function notesLimitApplies() { return !!currentUser && !currentUser.isAdmin; }
+        function renderNotesUsage() {
+            if (!document.getElementById('notes-usage-card')) return;
+            const used = notesUsedBytes(), pct = Math.min(100, used / NOTES_LIMIT_BYTES * 100);
+            const bar = document.getElementById('notes-usage-bar'), txt = document.getElementById('notes-usage-text'), pc = document.getElementById('notes-usage-pct');
+            if (bar) { bar.style.width = pct.toFixed(1) + '%'; bar.style.background = pct >= 95 ? 'linear-gradient(90deg,#ef4444,#f97316)' : pct >= 80 ? 'linear-gradient(90deg,#f59e0b,#f97316)' : 'linear-gradient(90deg,#8b5cf6,#6366f1)'; }
+            if (txt) txt.textContent = fmtBytes(used) + ' of 10 MB used';
+            if (pc) pc.textContent = (pct < 10 ? pct.toFixed(1) : Math.round(pct)) + '%';
+        }
+        const NOTES_FULL_MSG = 'Your notes storage is full (10 MB). Delete some notes to free space.';
+
         function renderNotesTab(container) {
             container.innerHTML = `
                 <div class="space-y-4">
+                    ${notesLimitApplies() ? `<div id="notes-usage-card" class="glass p-4 rounded-xl space-y-2">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="font-bold text-purple-300">Notes storage</span>
+                            <span><span id="notes-usage-text" class="text-gray-300"></span> · <span id="notes-usage-pct" class="font-bold text-gray-100"></span></span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden"><div id="notes-usage-bar" style="width:0%;height:100%;border-radius:9999px;transition:width .4s ease"></div></div>
+                        <p class="text-[11px] text-gray-500">Each member can keep up to 10 MB of notes. Delete old notes to free space.</p>
+                    </div>` : ''}
                     <div class="glass p-4 rounded-xl space-y-3">
                         <h2 class="font-bold text-lg text-purple-300">Add New Note</h2>
                         <input type="text" id="note-title-input" maxlength="100" placeholder="Note Title..." class="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-purple-500 text-sm">
@@ -1243,6 +1268,7 @@
         function renderNotesList() {
             const listContainer = document.getElementById('notes-list');
             if (!listContainer) return;
+            renderNotesUsage();
 
             if (notesData.length === 0) {
                 listContainer.innerHTML = `<p class="text-gray-400 text-sm italic col-span-2">No notes added yet.</p>`;
@@ -1278,6 +1304,10 @@
             const title = cleanText(document.getElementById('note-title-input').value, 100);
             const text = cleanText(document.getElementById('note-input').value, 5000);
             if (!title || !text) { showToast("Title and text cannot be empty", "error"); return; }
+            if (notesLimitApplies()) {
+                const draft = { id: 'n_0000000000000_xxxx', ownerUid: (auth.currentUser && auth.currentUser.uid) || null, userId: currentUser.id, username: currentUser.username, title, text, createdAt: Date.now() };
+                if (notesUsedBytes() + noteBytes(draft) > NOTES_LIMIT_BYTES) { showToast(NOTES_FULL_MSG, "error"); return; }
+            }
             if (!jbThrottle('note', 3000, 'Please wait a moment before saving another note.')) return;
 
             const noteId = 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
@@ -1318,6 +1348,10 @@
                 const newTitle = cleanText(document.getElementById('edit-note-title').value, 100);
                 const newText = cleanText(document.getElementById('edit-note-text').value, 5000);
                 if (!newTitle || !newText) { showToast("Title and text cannot be empty", "error"); return; }
+                if (notesLimitApplies()) {
+                    const grow = noteBytes(Object.assign({}, note, { title: newTitle, text: newText, updatedAt: Date.now() })) - noteBytes(note);
+                    if (grow > 0 && notesUsedBytes() + grow > NOTES_LIMIT_BYTES) { showToast(NOTES_FULL_MSG, "error"); return; }
+                }
 
                 await db.ref('notes/' + id).update({
                     title: newTitle,
@@ -3610,7 +3644,7 @@
                         </div>
 
                         <div>
-                            <label class="text-xs text-gray-400 mb-1 block">Date of Birth (Must be > 1 year old)</label>
+                            <label class="text-xs text-gray-400 mb-1 block">Date of Birth (Minimum age: 5 years)</label>
                             <input type="date" id="account-dob-input" value="${escapeHtml(currentUser.dob || '')}" class="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-purple-500 text-sm text-gray-200">
                         </div>
 
@@ -4047,11 +4081,11 @@
                 accountEmailVerifiedFor = newEmail;
             }
 
-            // Protection Feature: Age must be strictly greater than 1 year when editing profile
+            // Protection Feature: minimum age is 5 years when editing profile
             if (newDob) {
                 const userAge = getAgeInYears(newDob);
-                if (userAge <= 1) {
-                    showToast("Account Protection: Age must be greater than 1 year", "error");
+                if (userAge < 5) {
+                    showToast("Account Protection: Age must be at least 5 years", "error");
                     return;
                 }
             }
@@ -5197,7 +5231,7 @@
                         <input type="text" id="admin-edit-password" value="" placeholder="${user.googleAccount === true ? 'Google account (no password)' : 'Leave empty to keep the current password'}" class="w-full p-2.5 bg-white/5 border border-white/10 rounded-xl text-sm">`}
                 </div>
                 <div>
-                    <label class="text-xs text-gray-400 mb-1 block">Date of Birth (Must be > 1 year old)</label>
+                    <label class="text-xs text-gray-400 mb-1 block">Date of Birth (Minimum age: 5 years)</label>
                     <input type="date" id="admin-edit-dob" value="${escapeHtml(user.dob || '')}" class="w-full p-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-gray-200">
                 </div>
                 <div>
@@ -5233,10 +5267,10 @@
                 if (!newDob) { showToast("Date of Birth is required", "error"); return; }
                 if (!newGender) { showToast("Please select Male or Female", "error"); return; }
 
-                // Protection Feature: Validate age > 1 year for Admin updates
+                // Protection Feature: minimum age is 5 years for Admin updates
                 const userAge = getAgeInYears(newDob);
-                if (userAge <= 1) {
-                    showToast("Account Protection: Age must be greater than 1 year", "error");
+                if (userAge < 5) {
+                    showToast("Account Protection: Age must be at least 5 years", "error");
                     return;
                 }
 
@@ -6294,6 +6328,6 @@
         jbDashboardGate();
     </script>
     <!-- JB AI assistant (separate file) -->
-    <script src="jb-ai.js?v=20261128d"></script>
+    <script src="jb-ai.js?v=20261128f"></script>
 </body>
 </html>
