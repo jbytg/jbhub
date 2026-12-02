@@ -1736,7 +1736,7 @@
             try {
                 // n / c are only for the welcome screen (shown at once on the dashboard page); the dashboard re-checks everything itself
                 const cu = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
-                sessionStorage.setItem(JB_TICKET_KEY, JSON.stringify({ k: String(usernameKey), sid: mySessionId, t: Date.now(), n: cu && cu.username ? String(cu.username).slice(0, 40) : '', c: cu && cu.dob ? String(getAgeCategory(cu.dob)).slice(0, 40) : '' }));
+                sessionStorage.setItem(JB_TICKET_KEY, JSON.stringify({ k: String(usernameKey), sid: mySessionId, t: Date.now(), u: (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid) || '', n: cu && cu.username ? String(cu.username).slice(0, 40) : '', c: cu && cu.dob ? String(getAgeCategory(cu.dob)).slice(0, 40) : '' }));
                 return true;
             } catch (e) { return false; }
         }
