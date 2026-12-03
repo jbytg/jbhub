@@ -471,6 +471,7 @@
             window.__bootReady = true; clearTimeout(window.__bootTimer);
             try { sessionStorage.setItem(JB_STARTUP_KEY, String(Date.now())); } catch (e) {}
             try { sessionStorage.removeItem('jb_repair_done'); } catch (e) {}
+            setTimeout(() => { try { jbSweepExpiredLocks(); } catch (e) {} }, 4000);   // tidy up expired network blocks in the background
             jbHideConnBanner();
             const el = startupEl('startup-screen');
             if (el && jbQuickMode) { el.classList.add('hidden'); stopStartupTips(); stopLowAnimation(); sxStopCipher(); }
@@ -1119,6 +1120,31 @@
                 })().then(k => { if (!k) { ipKeyPromise = null; ipKeyFailedAt = Date.now(); } return k; }).catch(() => { ipKeyPromise = null; ipKeyFailedAt = Date.now(); return ''; });
             }
             return ipKeyPromise;
+        }
+        // ----- Automatic clean-up of EXPIRED network (IP) blocks -----
+        // A block record normally disappears when the blocked network visits again. Records of networks that never come back used to stay
+        // forever. Now ANY visitor's browser (any IP address, logged in or not) removes records that have been expired for more than a minute.
+        // It can only ask for expired records (the database rules refuse any other question) and can only delete expired ones.
+        // At most once every 10 minutes per tab, 25 records per round, 4 rounds, and it stays silent if anything is not allowed.
+        async function jbSweepExpiredLocks() {
+            try {
+                if (!navigator.onLine || typeof db === 'undefined') return 0;
+                let last = 0; try { last = Number(sessionStorage.getItem('jb_sweep_at')) || 0; } catch (e) {}
+                if (Date.now() - last < 10 * 60 * 1000) return 0;
+                try { sessionStorage.setItem('jb_sweep_at', String(Date.now())); } catch (e) {}
+                const cutoff = Date.now() + (await getServerOffset()) - 60000;
+                let removed = 0;
+                for (let round = 0; round < 4; round++) {
+                    const snap = await db.ref('loginLocks').orderByChild('exp').endAt(cutoff).limitToFirst(25).once('value');
+                    const keys = [];
+                    snap.forEach(ch => { const v = ch.val(); if (v && typeof v.exp === 'number' && v.exp < cutoff) keys.push(ch.key); });
+                    if (!keys.length) break;
+                    const res = await Promise.allSettled(keys.map(k => db.ref('loginLocks/' + k).remove()));
+                    removed += res.filter(r => r.status === 'fulfilled').length;
+                    if (keys.length < 25) break;
+                }
+                return removed;
+            } catch (e) { return 0; }   // not allowed yet / offline: nothing to do
         }
         async function getServerOffset() {
             try { const o = await db.ref('.info/serverTimeOffset').once('value'); return Number(o.val()) || 0; } catch (e) { return 0; }

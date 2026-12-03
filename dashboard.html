@@ -33,13 +33,13 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://www.google.com" crossorigin>
-    <script src="tailwind.js?v=20261128g"></script>
+    <script src="tailwind.js?v=20261128h"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-check-compat.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261128g">
+    <link rel="stylesheet" href="style.css?v=20261128h">
 </head>
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
 <noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB</h1><p>JavaScript is required. Please enable it and log in again at <a href="index.html" style="color:#a78bfa">index.html</a>.</p></div></noscript>
@@ -257,7 +257,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261128g"></script>
+    <script src="app.js?v=20261128h"></script>
     <script>
 
         let notesData = [];
@@ -6320,16 +6320,36 @@
                 await enterDashboard();            // the workspace opens behind the welcome screen ...
                 const w0 = document.getElementById('win-welcome-screen'); if (w0) w0.onclick = () => jbEndWelcome(true);   // tap anywhere to skip
                 jbEndWelcome(false);               // ... which fades away once it has been shown long enough
+                setTimeout(jbAdminSweepLocks, 6000);   // admins: tidy expired locks in the background
             } catch (err) {
                 jbLogErr('dashboard gate', err);
                 deny('denied');
             }
+        }
+        // Admins only: also remove EXPIRED account locks (their keys are email addresses, so only an admin may even list them).
+        async function jbAdminSweepLocks() {
+            try {
+                if (!currentUser || !currentUser.isAdmin) return;
+                const cutoff = Date.now() + (await getServerOffset()) - 60000;
+                let removed = 0;
+                for (let round = 0; round < 5; round++) {
+                    const snap = await db.ref('accountLocks').orderByChild('exp').endAt(cutoff).limitToFirst(100).once('value');
+                    const keys = []; snap.forEach(ch => { const v = ch.val(); if (v && typeof v.exp === 'number' && v.exp < cutoff) keys.push(ch.key); });
+                    if (!keys.length) break;
+                    const res = await Promise.allSettled(keys.map(k => db.ref('accountLocks/' + k).remove()));
+                    removed += res.filter(r => r.status === 'fulfilled').length;
+                    if (keys.length < 100) break;
+                }
+                try { sessionStorage.removeItem('jb_sweep_at'); } catch (e) {}   // admins may always run the network sweep too
+                const ip = await jbSweepExpiredLocks();
+                if (removed + ip > 0) showToast('Cleaned ' + (removed + ip) + ' expired lock record' + ((removed + ip) === 1 ? '' : 's') + '.');
+            } catch (e) {}
         }
         // Back/forward cache: never show an old dashboard again after logging out.
         window.addEventListener('pageshow', function (e) { if (e.persisted) window.location.reload(); });
         jbDashboardGate();
     </script>
     <!-- JB AI assistant (separate file) -->
-    <script src="jb-ai.js?v=20261128g"></script>
+    <script src="jb-ai.js?v=20261128h"></script>
 </body>
 </html>
