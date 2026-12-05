@@ -247,7 +247,7 @@
     {
       id: 'admin',
       title: 'Admin Panel',
-      keys: ['admin', 'admins', 'what can admins do', 'admin panel', 'administrator', 'moderator', 'manage', 'control', 'admin powers', 'what can admin do', 'become admin', 'get admin'],
+      keys: ['admin', 'admins', 'what can admins do', 'admin panel', 'administrator', 'manage', 'control', 'admin powers', 'what can admin do', 'become admin', 'get admin'],
       answer:
         'The **Admin Panel** is only visible to admins. Admins can:\n' +
         '• edit the About text, rules and Special Thanks\n' +
@@ -259,6 +259,19 @@
         '• control notes and clear Global Chat\n' +
         '• give or remove **admin rights** (an admin cannot remove their own) and **delete accounts** – a deleted person\'s login is removed from Authentication when they next try to log in with their email\n' +
         'Admin access is given by the owner, so it cannot be requested here. New accounts are **never** made admin automatically – an existing admin has to switch the role on in the Admin Panel.'
+    },
+    {
+      id: 'sub_admin',
+      title: 'Sub Admin (limited moderator)',
+      keys: ['sub admin', 'subadmin', 'sub-admin', 'moderator', 'moderators', 'mod panel', 'moderator panel', 'limited admin', 'helper admin', 'junior admin', 'make sub admin', 'promote member', 'promote a member', 'what can a sub admin do', 'sub admin permissions', 'become moderator'],
+      answer:
+        'A **Sub Admin** is a member that an admin promoted to a **limited moderator**. They are not a full admin.\n' +
+        '• An admin picks the person in **Admin Panel → User Accounts → Make Sub Admin** and switches on only what they may do:\n' +
+        '• **Moderate Global Chat** – delete members\' messages (never an admin\'s message)\n' +
+        '• **Handle Bug & Suggest** – read all reports, set the status and reply (cannot delete them)\n' +
+        '• **Send notifications** – the temporary banner for everyone online\n' +
+        '• **Temporary bans** – ban a regular member for 1–7 days and lift only the bans they placed\n' +
+        'Sub admins get a **Moderator Panel** in the menu. They can **not** open the Admin Panel, see member details, change settings, shutdown or maintenance, delete users, or make anyone admin or sub admin. An admin can change or remove the access at any time.'
     },
     {
       id: 'maintenance',

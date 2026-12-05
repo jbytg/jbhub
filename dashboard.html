@@ -33,13 +33,13 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://www.google.com" crossorigin>
-    <script src="tailwind.js?v=20261128h"></script>
+    <script src="tailwind.js?v=20261205a"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-check-compat.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261128h">
+    <link rel="stylesheet" href="style.css?v=20261205a">
 </head>
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
 <noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB</h1><p>JavaScript is required. Please enable it and log in again at <a href="index.html" style="color:#a78bfa">index.html</a>.</p></div></noscript>
@@ -90,6 +90,7 @@
             <button type="button" data-tab="account" onclick="menuGoTo('account')" class="menu-item"><i class="fa fa-user"></i><span>Account</span></button>
             <button type="button" data-tab="about" onclick="menuGoTo('about')" class="menu-item"><i class="fa fa-circle-info"></i><span>About Us</span></button>
                 <button type="button" id="admin-nav-btn" data-tab="admin" onclick="menuGoTo('admin')" class="menu-item hidden"><i class="fa fa-shield-halved"></i><span>Admin Panel</span></button>
+                <button type="button" id="mod-nav-btn" data-tab="mod" onclick="menuGoTo('mod')" class="menu-item hidden"><i class="fa fa-user-check"></i><span>Moderator Panel</span></button>
                 <div class="pt-1 mt-1 border-t border-white/10">
                     <button type="button" onclick="menuLogout()" class="menu-item menu-item-danger"><i class="fa fa-user-shield"></i><span>Logout</span></button>
                 </div>
@@ -257,7 +258,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261128h"></script>
+    <script src="app.js?v=20261205a"></script>
     <script>
 
         let notesData = [];
@@ -862,13 +863,270 @@
         async function enterDashboard() {
             document.getElementById('dashboard-view')?.classList.remove('hidden');
             document.getElementById('admin-nav-btn').classList.toggle('hidden', !currentUser.isAdmin);
+            updateModNav();
             ensureRealtimeListeners();
             switchTab('notes');
         }
 
+        // ---- Sub Admin (limited moderator) ----
+        // Stored ONLY in /subAdmins/<uid> (written by admins). It is kept in its own variable, never on currentUser,
+        // because currentUser is saved back into the user record and the rules only accept small scalars there.
+        const SUB_PERMS = [
+            { key: 'chat',   label: 'Moderate Global Chat',  desc: "Delete members' chat messages (never an admin's message)" },
+            { key: 'bugs',   label: 'Handle Bug & Suggest',  desc: 'Read all reports, set Pending / In Progress / Solved and reply (cannot delete reports)' },
+            { key: 'notify', label: 'Send notifications',    desc: 'Send or clear the temporary banner shown to everyone online' },
+            { key: 'ban',    label: 'Temporary bans',        desc: 'Ban a regular member for up to 7 days and lift only the bans they placed themselves' }
+        ];
+        const SUB_MAX_BAN_DAYS = 7;
+        let mySub = null, subRaw = null, subRef = null, modBansRef = null, modBansData = [], bugDetach = null, adminSubMap = {};
+        function normSub(v) {
+            if (!v || typeof v !== 'object') return null;
+            return { chat: v.chat === true, bugs: v.bugs === true, notify: v.notify === true, ban: v.ban === true, by: String(v.by || '').slice(0, 40), at: Number(v.at) || 0 };
+        }
+        async function loadSubAdmin(uid) { try { return normSub((await db.ref('subAdmins/' + uid).once('value')).val()); } catch (e) { return null; } }
+        // true for admins (everything) and for sub admins that were given this permission
+        window.modCan = function (perm) { return !!currentUser && (currentUser.isAdmin === true || (!!mySub && mySub[perm] === true)); };
+        function updateModNav() {
+            const nb = document.getElementById('mod-nav-btn');
+            if (nb) nb.classList.toggle('hidden', !(currentUser && !currentUser.isAdmin && mySub));
+        }
+        function attachBugListener() {
+            if (bugDetach) { try { bugDetach(); } catch (e) {} bugDetach = null; }
+            bugDetach = listenOwned('bugReports', list => {
+                bugReportsData = list;
+                if (currentTab === 'bugs') renderBugReportsList();
+                if (currentTab === 'mod') renderModBugsList();
+                if (currentTab === 'admin' && currentUser && currentUser.isAdmin) renderAdminTab(document.getElementById('tab-content'));
+            });
+        }
+        function attachModBansListener() {
+            try { if (modBansRef) modBansRef.off(); } catch (e) {}
+            modBansRef = null; modBansData = [];
+            const myUid = auth.currentUser && auth.currentUser.uid;
+            if (!myUid || !currentUser || currentUser.isAdmin || !mySub || mySub.ban !== true) return;
+            modBansRef = db.ref('bans').orderByChild('byUid').equalTo(myUid);   // a sub admin only ever sees the bans they placed
+            modBansRef.on('value', snap => {
+                modBansData = [];
+                snap.forEach(c => { const v = c.val(); if (v && v.isBanned === true) modBansData.push(Object.assign({ uid: c.key }, v)); });
+                if (currentTab === 'mod') renderModBansList();
+            }, () => {});
+        }
+        function detachSubWatchers() {
+            try { if (subRef) subRef.off(); } catch (e) {}
+            try { if (modBansRef) modBansRef.off(); } catch (e) {}
+            try { if (bugDetach) bugDetach(); } catch (e) {}
+            subRef = null; modBansRef = null; bugDetach = null; modBansData = []; mySub = null; subRaw = null;
+        }
+        // Recomputes the sub admin state (admins never use it) and reacts when it changed while the person is online
+        function applySub() {
+            if (!currentUser) return;
+            const next = currentUser.isAdmin ? null : subRaw;
+            const before = JSON.stringify(mySub), after = JSON.stringify(next);
+            mySub = next;
+            updateModNav();
+            if (before === after) return;
+            attachBugListener();
+            attachModBansListener();
+            if (!next && currentTab === 'mod') switchTab('notes');
+            else if (currentTab === 'mod') renderModTab(document.getElementById('tab-content'));
+            else if (currentTab === 'chat') renderChatList();
+            if (next && before === 'null') showToast('You are now a Sub Admin. Open the Moderator Panel from the menu.');
+            else if (!next && before !== 'null' && !currentUser.isAdmin) showToast('Your Sub Admin access was removed.', 'error');
+            else if (next) showToast('Your Sub Admin permissions were updated.');
+        }
+        function watchSubAdmin() {
+            const myUid = auth.currentUser && auth.currentUser.uid;
+            if (!myUid || subRef) return;
+            subRef = db.ref('subAdmins/' + myUid);
+            subRef.on('value', snap => { subRaw = normSub(snap.val()); applySub(); }, () => {});
+        }
+
+        // ---- Moderator Panel (what a sub admin sees) ----
+        function renderModTab(container) {
+            if (!container) return;
+            if (!currentUser || currentUser.isAdmin || !mySub) {
+                container.innerHTML = `<p class="text-red-400 text-center font-bold">Access Denied: Sub Admin access required</p>`;
+                return;
+            }
+            const can = p => mySub[p] === true;
+            const granted = SUB_PERMS.filter(p => can(p.key));
+            const head = `
+                <div class="glass p-5 rounded-xl space-y-2 border border-sky-500/30">
+                    <h2 class="text-lg font-bold text-sky-300"><i class="fa fa-user-check mr-1"></i>Sub Admin</h2>
+                    <p class="text-xs text-gray-300">You help moderate JB HUB with <strong>limited</strong> access. You cannot open the Admin Panel, see member details, change settings or shutdown, edit anyone's account, delete users or make anyone an admin or sub admin.</p>
+                    ${granted.length
+                        ? `<ul class="text-xs text-gray-300 space-y-1 pt-1">${granted.map(p => `<li><i class="fa fa-check-circle text-emerald-400 mr-1"></i><strong>${escapeHtml(p.label)}</strong> <span class="text-gray-400">&mdash; ${escapeHtml(p.desc)}</span></li>`).join('')}</ul>`
+                        : `<p class="text-xs text-amber-300">No permissions are switched on for you right now. An admin can enable them.</p>`}
+                </div>`;
+            const notify = !can('notify') ? '' : `
+                <div class="glass p-6 rounded-xl space-y-3 border border-sky-500/30">
+                    <h2 class="text-lg font-bold text-sky-300 border-b border-white/10 pb-2"><i class="fa fa-bell mr-1"></i>Send Notification</h2>
+                    <p class="text-xs text-gray-400">Shows a temporary banner to every member who is online, and to visitors on the login page. It disappears by itself.</p>
+                    <textarea id="admin-notice-text" rows="2" maxlength="200" placeholder="Write your message..." oninput="adminNoticeDraft.text = this.value; document.getElementById('admin-notice-count').textContent = this.value.length + '/200';" class="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-sky-400 text-sm resize-none">${escapeHtml(adminNoticeDraft.text || '')}</textarea>
+                    <div class="text-[11px] text-gray-500"><span id="admin-notice-count">${String(adminNoticeDraft.text || '').length}/200</span></div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <select id="admin-notice-seconds" onchange="adminNoticeDraft.seconds = Number(this.value)" class="p-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-gray-200">
+                            ${[[15, 'Shows for 15 seconds'], [30, 'Shows for 30 seconds'], [60, 'Shows for 1 minute'], [300, 'Shows for 5 minutes']].map(o => `<option value="${o[0]}" ${Number(adminNoticeDraft.seconds) === o[0] ? 'selected' : ''} class="bg-gray-900">${o[1]}</option>`).join('')}
+                        </select>
+                        <button type="button" id="admin-notice-send" onclick="adminSendNotification()" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold transition disabled:opacity-60"><i class="fa fa-paper-plane mr-1"></i>Send</button>
+                        <button type="button" onclick="adminClearNotification()" class="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition">Clear now</button>
+                    </div>
+                </div>`;
+            const chat = !can('chat') ? '' : `
+                <div class="glass p-6 rounded-xl space-y-3 border border-purple-500/30">
+                    <h2 class="text-lg font-bold text-purple-300 border-b border-white/10 pb-2"><i class="fa fa-comments mr-1"></i>Global Chat</h2>
+                    <p class="text-xs text-gray-400">In Global Chat you will see a delete button on every member's message. Messages written by admins cannot be deleted by sub admins.</p>
+                    <button type="button" onclick="switchTab('chat')" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-xl text-sm font-bold transition">Open Global Chat</button>
+                </div>`;
+            const bugs = !can('bugs') ? '' : `
+                <div class="glass p-6 rounded-xl space-y-3 border border-purple-500/30">
+                    <h2 class="text-lg font-bold text-purple-300 border-b border-white/10 pb-2"><i class="fa fa-bug mr-1"></i>Bug & Suggest Reports</h2>
+                    <div id="mod-bugs-list" class="space-y-3"></div>
+                </div>`;
+            const ban = !can('ban') ? '' : `
+                <div class="glass p-6 rounded-xl space-y-3 border border-orange-500/30">
+                    <h2 class="text-lg font-bold text-orange-300 border-b border-white/10 pb-2"><i class="fa fa-ban mr-1"></i>Temporary Ban</h2>
+                    <p class="text-xs text-gray-400">Type the exact username of a regular member. You can ban for 1 to ${SUB_MAX_BAN_DAYS} days. Admins and other sub admins cannot be banned by you, and you can only lift bans that you placed yourself.</p>
+                    <input type="text" id="mod-ban-user" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Username to ban" class="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-orange-400 text-sm">
+                    <select id="mod-ban-days" class="w-full p-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-gray-200">
+                        ${[1, 2, 3, 5, 7].map(d => `<option value="${d}" class="bg-gray-900">${d} day${d === 1 ? '' : 's'}</option>`).join('')}
+                    </select>
+                    <textarea id="mod-ban-reason" rows="2" maxlength="300" placeholder="Reason (shown to the member)" class="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-orange-400 text-sm resize-none"></textarea>
+                    <button type="button" onclick="modBanSubmit()" class="w-full py-2.5 rounded-xl bg-orange-500/80 hover:bg-orange-500 text-white text-sm font-bold transition">Ban member</button>
+                    <h3 class="text-sm font-bold text-orange-200 pt-2">Bans placed by you</h3>
+                    <div id="mod-bans-list" class="space-y-2"></div>
+                </div>`;
+            container.innerHTML = `<div class="space-y-6 max-w-2xl mx-auto">${head}${notify}${chat}${bugs}${ban}</div>`;
+            renderModBugsList();
+            renderModBansList();
+        }
+
+        function renderModBugsList() {
+            const el = document.getElementById('mod-bugs-list');
+            if (!el || !modCan('bugs')) return;
+            if (bugReportsData.length === 0) { el.innerHTML = '<p class="text-xs text-gray-400 italic">No bug reports submitted.</p>'; return; }
+            el.innerHTML = bugReportsData.map(b => {
+                const isSolved = b.status === 'Solved';
+                return `
+                    <div class="p-3 bg-white/5 rounded-xl border border-white/10 space-y-2">
+                        <div class="flex justify-between items-start gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center space-x-2">
+                                    <p class="font-bold text-sm text-purple-200 break-words">${escapeHtml(b.title)}</p>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${isSolved ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}">${escapeHtml(b.status || 'Pending')}</span>
+                                </div>
+                                <p class="text-xs text-gray-300 mt-1 whitespace-pre-wrap break-words">${escapeHtml(b.description)}</p>
+                                ${b.reply ? `<p class="text-xs text-purple-300 mt-1 whitespace-pre-wrap break-words"><strong>Reply:</strong> ${escapeHtml(b.reply)}</p>` : ''}
+                                <p class="text-[11px] text-gray-400 mt-1">Reporter: ${escapeHtml(b.username || 'User')}</p>
+                            </div>
+                            <button onclick="adminReplyBugPrompt('${jsArg(b.id)}', '${jsArg(b.reply || '')}', '${jsArg(b.status || 'Pending')}')" class="px-2.5 py-1 bg-purple-600/40 hover:bg-purple-600/70 text-purple-200 text-xs rounded-lg transition shrink-0">Reply / Status</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderModBansList() {
+            const el = document.getElementById('mod-bans-list');
+            if (!el) return;
+            if (modBansData.length === 0) { el.innerHTML = '<p class="text-xs text-gray-400 italic">You have not banned anyone.</p>'; return; }
+            el.innerHTML = modBansData.map(b => {
+                const expired = b.unbanAt && Date.now() >= b.unbanAt;
+                return `
+                    <div class="p-3 bg-white/5 rounded-xl border border-white/10 flex justify-between items-start gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm text-orange-200 break-words">${escapeHtml(b.username || 'member')}</p>
+                            <p class="text-xs text-gray-300 break-words">Reason: ${escapeHtml(b.reason || '')}</p>
+                            <p class="text-[11px] text-gray-400">${expired ? 'Ban expired' : 'Until ' + escapeHtml(new Date(b.unbanAt).toLocaleDateString())}</p>
+                        </div>
+                        <button onclick="modUnban('${jsArg(b.uid)}', '${jsArg(b.username || 'member')}')" class="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-xs rounded-lg transition shrink-0">Lift ban</button>
+                    </div>`;
+            }).join('');
+        }
+
+        window.modBanSubmit = async function () {
+            if (!currentUser || currentUser.isAdmin || !modCan('ban')) { showToast('You do not have permission to ban members', 'error'); return; }
+            if (!navigator.onLine) { showToast('No Internet', 'error'); return; }
+            if (!isFirebaseConnected) { showToast('Cant connect to server', 'error'); return; }
+            const key = String((document.getElementById('mod-ban-user') || {}).value || '').trim().toLowerCase();
+            const days = Math.min(SUB_MAX_BAN_DAYS, Math.max(1, Number((document.getElementById('mod-ban-days') || {}).value) || 1));
+            const reason = cleanText((document.getElementById('mod-ban-reason') || {}).value, 300);
+            if (!/^[a-z0-9_ -]{3,40}$/.test(key)) { showToast('Type the exact username of the member', 'error'); return; }
+            if (key === String(currentUser.username || '').toLowerCase()) { showToast('You cannot ban yourself', 'error'); return; }
+            if (!reason) { showToast('Please write a reason', 'error'); return; }
+            if (!jbThrottle('modban', 3000, 'Please wait a moment.')) return;
+            let uid = null;
+            try { uid = (await db.ref('users/' + key + '/authUid').once('value')).val(); }
+            catch (e) { showToast('Could not look up that member', 'error'); return; }
+            if (!uid || typeof uid !== 'string') { showToast('No member with that username was found', 'error'); return; }
+            const me = auth.currentUser && auth.currentUser.uid;
+            if (!me || uid === me) { showToast('You cannot ban yourself', 'error'); return; }
+            openModal('Ban ' + key + '?', 'This blocks ' + key + ' from logging in for ' + days + ' day' + (days === 1 ? '' : 's') + '. Reason: ' + reason, '', async () => {
+                try {
+                    await db.ref('bans/' + uid).set({
+                        isBanned: true, type: 'temporary', reason,
+                        unbanAt: serverNow() + days * 86400000, bannedAt: serverNow(),
+                        bannedBy: String(currentUser.username).slice(0, 40), byUid: me, username: key
+                    });
+                    showToast(key + ' has been banned for ' + days + ' day' + (days === 1 ? '' : 's'));
+                    const u1 = document.getElementById('mod-ban-user'), r1 = document.getElementById('mod-ban-reason');
+                    if (u1) u1.value = ''; if (r1) r1.value = '';
+                } catch (e) {
+                    showToast('Could not ban this member. They may already be banned, or be an admin / sub admin.', 'error');
+                }
+            });
+        };
+
+        window.modUnban = function (uid, name) {
+            openModal('Lift ban', "Let '" + name + "' log in again?", '', async () => {
+                if (!navigator.onLine) { showToast('No Internet', 'error'); return; }
+                try { await db.ref('bans/' + uid).remove(); showToast('Ban lifted'); }
+                catch (e) { showToast('You can only lift bans that you placed', 'error'); }
+            });
+        };
+
+        // ---- admin: give / change / remove Sub Admin access ----
+        window.adminSubAdminPrompt = function (usernameKey) {
+            if (!currentUser || !currentUser.isAdmin) { showToast('Admin privileges required', 'error'); return; }
+            const user = usersData.find(u => u.username && u.username.toLowerCase() === usernameKey);
+            if (!user) return;
+            if (user.isAdmin) { showToast('This member is already a full admin.', 'error'); return; }
+            const uid = banTargetUid(usernameKey);
+            if (!uid) { showToast('This account has no Firebase login yet, so it cannot be a sub admin.', 'error'); return; }
+            const cur = adminSubMap[uid] || null;
+            const boxes = SUB_PERMS.map(p => `
+                <label class="flex items-start space-x-3 p-2.5 bg-white/5 rounded-xl border border-white/10 cursor-pointer text-left">
+                    <input type="checkbox" id="sub-perm-${p.key}" ${(cur ? cur[p.key] : (p.key === 'chat' || p.key === 'bugs')) ? 'checked' : ''} class="mt-1 accent-purple-500">
+                    <span><span class="block text-sm font-semibold text-purple-200">${escapeHtml(p.label)}</span><span class="block text-[11px] text-gray-400">${escapeHtml(p.desc)}</span></span>
+                </label>`).join('');
+            const removeBtn = cur ? `<button type="button" onclick="adminRemoveSubAdmin('${jsArg(usernameKey)}')" class="w-full py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 text-xs font-semibold transition">Remove Sub Admin access</button>` : '';
+            openModal((cur ? 'Sub Admin Access: ' : 'Make Sub Admin: ') + user.username,
+                'A sub admin gets a limited Moderator Panel only. They never get the Admin Panel, member details, settings, shutdown, user deletion, or the power to promote anyone. Choose what they may do:',
+                `<div class="space-y-2">${boxes}${removeBtn}</div>`, async () => {
+                    if (!navigator.onLine) { showToast('No Internet', 'error'); return; }
+                    if (!isFirebaseConnected) { showToast('Cant connect to server', 'error'); return; }
+                    const perms = {};
+                    SUB_PERMS.forEach(p => { const el = document.getElementById('sub-perm-' + p.key); perms[p.key] = !!(el && el.checked); });
+                    perms.by = String(currentUser.username).slice(0, 40);
+                    perms.at = firebase.database.ServerValue.TIMESTAMP;
+                    try { await db.ref('subAdmins/' + uid).set(perms); showToast(user.username + (cur ? ' sub admin permissions saved' : ' is now a Sub Admin')); }
+                    catch (e) { showToast('Could not save. Have the new database rules been published?', 'error'); }
+                });
+        };
+
+        window.adminRemoveSubAdmin = function (usernameKey) {
+            closeModal();
+            openModal('Remove Sub Admin', "Remove Sub Admin access from '" + usernameKey + "'? They stay a normal member.", '', async () => {
+                if (!navigator.onLine) { showToast('No Internet', 'error'); return; }
+                const uid = banTargetUid(usernameKey);
+                if (!uid) return;
+                try { await db.ref('subAdmins/' + uid).remove(); showToast('Sub Admin access removed'); }
+                catch (e) { showToast('Could not remove access', 'error'); }
+            });
+        };
+
         // ---- admin side ----
         window.adminSendNotification = async function () {
-            if (!currentUser || !currentUser.isAdmin) { showToast('Admin privileges required', 'error'); return; }
+            if (!modCan('notify')) { showToast('You do not have permission to send notifications', 'error'); return; }
             if (!navigator.onLine) { showToast('No Internet', 'error'); return; }
             const text = String(adminNoticeDraft.text || '').trim();
             const seconds = [15, 30, 60, 300].includes(Number(adminNoticeDraft.seconds)) ? Number(adminNoticeDraft.seconds) : 30;
@@ -886,10 +1144,13 @@
                     expiresAt: now + seconds * 1000
                 };
                 await db.ref('liveNotification').set(payload);
-                const online = usersData.filter(u => isUserOnline(u)).length;
-                showToast('Notification sent to ' + online + ' online member' + (online === 1 ? '' : 's'));
+                if (currentUser.isAdmin) {
+                    const online = usersData.filter(u => isUserOnline(u)).length;
+                    showToast('Notification sent to ' + online + ' online member' + (online === 1 ? '' : 's'));
+                } else showToast('Notification sent');
                 adminNoticeDraft.text = '';
                 if (currentTab === 'admin') renderAdminTab(document.getElementById('tab-content'));
+                else if (currentTab === 'mod') { const t1 = document.getElementById('admin-notice-text'); if (t1) t1.value = ''; const c1 = document.getElementById('admin-notice-count'); if (c1) c1.textContent = '0/200'; }
                 // tidy up the database entry once it has expired (clients ignore expired ones anyway)
                 setTimeout(async () => {
                     try {
@@ -906,7 +1167,7 @@
         };
 
         window.adminClearNotification = async function () {
-            if (!currentUser || !currentUser.isAdmin) return;
+            if (!modCan('notify')) return;
             try { await db.ref('liveNotification').remove(); showToast('Notification cleared for everyone'); }
             catch (e) { showToast('Could not clear notification', 'error'); }
         };
@@ -915,15 +1176,18 @@
         // records (by Firebase uid, plus the older userId field so existing data keeps showing).
         function listenOwned(path, onData) {
             const toList = snapObj => Object.keys(snapObj).sort().map(k => snapObj[k]).reverse();
-            if (currentUser && currentUser.isAdmin) {
-                db.ref(path).on('value', snap => { const o = {}; snap.forEach(c => { o[c.key] = c.val(); }); onData(toList(o)); }, () => { onData([]); });
-                return;
+            if (currentUser && (currentUser.isAdmin || (path === 'bugReports' && modCan('bugs')))) {   // sub admins with the bug permission read all reports
+                const allRef = db.ref(path);
+                allRef.on('value', snap => { const o = {}; snap.forEach(c => { o[c.key] = c.val(); }); onData(toList(o)); }, () => { onData([]); });
+                return () => { try { allRef.off('value'); } catch (e) {} };
             }
             const parts = { uid: {}, legacy: {} };
             const emit = () => onData(toList(Object.assign({}, parts.legacy, parts.uid)));
             const grab = (bucket) => snap => { const o = {}; snap.forEach(c => { o[c.key] = c.val(); }); parts[bucket] = o; emit(); };
             const au = auth.currentUser;
-            if (au) db.ref(path).orderByChild('ownerUid').equalTo(au.uid).on('value', grab('uid'), () => {});
+            let ownQ = null; const ownCb = grab('uid');
+            if (au) { ownQ = db.ref(path).orderByChild('ownerUid').equalTo(au.uid); ownQ.on('value', ownCb, () => {}); }
+            return () => { try { if (ownQ) ownQ.off('value', ownCb); } catch (e) {} };
         }
         let adminUidMap = {}, bansByUid = {}, usersRaw = [], deletionsData = [];
         function rebuildUsersData() {
@@ -958,6 +1222,7 @@
                     const nowAdmin = snap.val() === true;
                     if (currentUser && currentUser.isAdmin !== nowAdmin) {
                         currentUser.isAdmin = nowAdmin;
+                        applySub();
                         const nb = document.getElementById('admin-nav-btn'); if (nb) nb.classList.toggle('hidden', !nowAdmin);
                         if (!nowAdmin && currentTab === 'admin') switchTab('notes');
                     }
@@ -1051,11 +1316,9 @@
                 if (currentTab === 'admin' && currentUser && currentUser.isAdmin) renderAdminTab(document.getElementById('tab-content'));
             });
 
-            listenOwned('bugReports', list => {
-                bugReportsData = list;
-                if (currentTab === 'bugs') renderBugReportsList();
-                if (currentTab === 'admin' && currentUser && currentUser.isAdmin) renderAdminTab(document.getElementById('tab-content'));
-            });
+            attachBugListener();
+            attachModBansListener();
+            watchSubAdmin();
 
             db.ref('globalChat').on('value', snap => {
                 chatData = [];
@@ -1094,6 +1357,7 @@
                     snap.forEach(child => { presenceMap[child.key.toLowerCase()] = child.val() || {}; });
                     if (currentTab === 'admin') renderAdminTab(document.getElementById('tab-content'));
                 });
+                db.ref('subAdmins').on('value', snap => { adminSubMap = {}; snap.forEach(c => { const n = normSub(c.val()); if (n) adminSubMap[c.key] = n; }); if (currentTab === 'admin') renderAdminTab(document.getElementById('tab-content')); }, () => {});
                 db.ref('admins').on('value', snap => { adminUidMap = {}; snap.forEach(c => { if (c.val() === true) adminUidMap[c.key] = true; }); rebuildUsersData(); }, () => {});
                 db.ref('deletions').on('value', snap => { deletionsData = []; snap.forEach(c => { deletionsData.push(Object.assign({ uid: c.key }, c.val())); }); if (currentTab === 'admin') renderAdminTab(document.getElementById('tab-content')); }, () => {});
                 db.ref('bans').on('value', snap => { bansByUid = {}; snap.forEach(c => { bansByUid[c.key] = c.val(); }); rebuildUsersData(); }, () => {});
@@ -1126,6 +1390,7 @@
             }
             detachMyBanListener();
             detachSessionListener();
+            detachSubWatchers();
             mySessionId = null;
             if (!shouldKeepGoogleSession(currentUser)) { try { await auth.signOut(); } catch (e) { console.warn('Firebase Auth sign-out issue:', e); } } // a saved Google account stays signed in on this device
             currentUser = null;
@@ -1142,7 +1407,7 @@
             });
         };
 
-        const TAB_TITLES = { notes: 'Notes', chat: 'Global Chat', arcade: 'Cyber Arcade', bugs: 'Bug & Suggest', leaderboard: 'Leaderboard', tools: 'Tools', rules: 'Admin Message', account: 'Account', about: 'About Us', admin: 'Admin Panel' };
+        const TAB_TITLES = { notes: 'Notes', chat: 'Global Chat', arcade: 'Cyber Arcade', bugs: 'Bug & Suggest', leaderboard: 'Leaderboard', tools: 'Tools', rules: 'Admin Message', account: 'Account', about: 'About Us', admin: 'Admin Panel', mod: 'Moderator Panel' };
 
         window.switchTab = function(tab) {
             currentTab = tab;
@@ -1199,6 +1464,7 @@
             else if (tab === 'account') renderAccountTab(container);
             else if (tab === 'about') renderAboutTab(container);
             else if (tab === 'admin') renderAdminTab(container);
+            else if (tab === 'mod') renderModTab(container);
 
             if (maintenanceBanner) {
                 container.insertAdjacentHTML('afterbegin', maintenanceBanner);
@@ -1409,7 +1675,7 @@
                                     ${escapeHtml(b.status || 'Pending')}
                                 </span>
                             </div>
-                            <button onclick="deleteBugReport('${jsArg(b.id)}')" class="text-red-400 hover:text-red-300 text-xs px-2 py-1 bg-red-500/10 rounded-lg transition">Delete</button>
+                            ${(currentUser && (currentUser.isAdmin || b.userId === currentUser.id)) ? `<button onclick="deleteBugReport('${jsArg(b.id)}')" class="text-red-400 hover:text-red-300 text-xs px-2 py-1 bg-red-500/10 rounded-lg transition">Delete</button>` : ''}
                         </div>
                         <p class="text-sm text-gray-200 whitespace-pre-wrap">${escapeHtml(b.description)}</p>
                         
@@ -1475,7 +1741,7 @@
                 <div class="space-y-4 max-w-2xl mx-auto flex flex-col">
                     <div class="glass p-3 rounded-xl flex items-center space-x-2 border border-purple-500/30 bg-purple-900/10">
                         <i class="fa fa-clock-rotate-left text-purple-300"></i>
-                        <p class="text-xs text-purple-200">This is a public chat visible to everyone. Messages automatically clear every 24 hours. You can delete your own messages anytime${currentUser && currentUser.isAdmin ? '; as admin, you can clear all messages' : ''}.</p>
+                        <p class="text-xs text-purple-200">This is a public chat visible to everyone. Messages automatically clear every 24 hours. You can delete your own messages anytime${currentUser && currentUser.isAdmin ? '; as admin, you can clear all messages' : (modCan('chat') ? "; as sub admin, you can delete members' messages" : '')}.</p>
                     </div>
 
                     <div class="glass p-4 rounded-xl flex flex-col space-y-3">
@@ -1508,7 +1774,7 @@
 
             listContainer.innerHTML = chatData.map(m => {
                 const isMine = currentUser && m.userId === currentUser.id;
-                const canDelete = isMine || (currentUser && currentUser.isAdmin);
+                const canDelete = isMine || (currentUser && currentUser.isAdmin) || (modCan('chat') && !m.isAdmin);
                 return `
                     <div class="glass p-3 rounded-xl border border-white/10 relative group">
                         <div class="flex justify-between items-start">
@@ -4297,6 +4563,7 @@
                     return; // stop so database and Authentication don't get out of sync
                 }
                 // ---- then the existing database cleanup ----
+                try { await db.ref('subAdmins/' + authUserToDelete.uid).remove(); } catch (e) {}   // a sub admin who deletes their account gives up the role
                 // (marker: if removing the login below fails, it is removed the next time this person signs in)
                 try { await db.ref('deletions/' + authUserToDelete.uid).set({ at: firebase.database.ServerValue.TIMESTAMP, email: String(currentUser.authEmail || currentUser.email || '').slice(0, 254), by: 'self' }); } catch (e) {}
 
@@ -4485,7 +4752,9 @@
                     if (['permanent', 'temporary', 'expired'].includes(f.ban) && bs !== f.ban) return false;
                 }
 
-                if (f.role !== 'all' && (f.role === 'admin') !== !!u.isAdmin) return false;
+                if (f.role === 'admin' && !u.isAdmin) return false;
+                if (f.role === 'user' && u.isAdmin) return false;
+                if (f.role === 'sub' && (u.isAdmin || !adminSubMap[u.authUid])) return false;
 
                 if (f.login !== 'all') {
                     const ll = u.lastLogin || 0;
@@ -4549,7 +4818,7 @@
                         ${sel('admin-filter-gender', 'gender', 'Gender', [['all', 'All'], ['Male', 'Male'], ['Female', 'Female'], ['unset', 'Not set']])}
                         ${sel('admin-filter-status', 'status', 'Status', [['all', 'All'], ['online', 'Online'], ['offline', 'Offline']])}
                         ${sel('admin-filter-ban', 'ban', 'Ban', [['all', 'All'], ['not-banned', 'Not banned'], ['banned', 'Banned (active)'], ['permanent', 'Permanent ban'], ['temporary', 'Temporary ban'], ['expired', 'Ban expired']])}
-                        ${sel('admin-filter-role', 'role', 'Role', [['all', 'All'], ['admin', 'Admins'], ['user', 'Regular users']])}
+                        ${sel('admin-filter-role', 'role', 'Role', [['all', 'All'], ['admin', 'Admins'], ['sub', 'Sub Admins'], ['user', 'Regular users']])}
                         ${sel('admin-filter-login', 'login', 'Last login', [['all', 'Any time'], ['today', 'Today'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['inactive30', 'Inactive 30+ days'], ['never', 'Never logged in']])}
                         ${sel('admin-filter-age', 'age', 'Age group', [['all', 'All ages'], ['minor', 'Under 18'], ['18-25', '18–25'], ['26-39', '26–39'], ['40-59', '40–59'], ['60+', '60+'], ['nodob', 'No DOB']])}
                     </div>
@@ -4585,7 +4854,7 @@
                                             <div>
                                                 <div class="flex items-center space-x-2 flex-wrap gap-y-1">
                                                     <span class="w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-gray-500'}" title="${isOnline ? 'Online' : 'Offline'}"></span>
-                                                    <p class="font-bold text-sm text-purple-200">${escapeHtml(u.username)} ${u.isAdmin ? '<span class="text-xs text-emerald-400">(Admin)</span>' : ''}</p>
+                                                    <p class="font-bold text-sm text-purple-200">${escapeHtml(u.username)} ${u.isAdmin ? '<span class="text-xs text-emerald-400">(Admin)</span>' : (adminSubMap[u.authUid] ? '<span class="text-xs text-sky-400">(Sub Admin)</span>' : '')}</p>
                                                     <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${isOnline ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-gray-500/20 text-gray-400 border border-gray-500/30'}">
                                                         ${isOnline ? 'ONLINE' : 'OFFLINE'}
                                                     </span>
@@ -4606,6 +4875,7 @@
                                                 <button onclick="adminToggleRole('${jsArg(usernameKeyLower)}', ${!u.isAdmin})" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-xs rounded-lg transition">
                                                     ${u.isAdmin ? 'Demote' : 'Promote Admin'}
                                                 </button>
+                                                ${u.isAdmin ? '' : `<button onclick="adminSubAdminPrompt('${jsArg(usernameKeyLower)}')" class="px-3 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs rounded-lg transition font-medium">${adminSubMap[u.authUid] ? 'Sub Admin Access' : 'Make Sub Admin'}</button>`}
                                                 ${ban
                                                     ? `<button onclick="adminUnbanUser('${jsArg(usernameKeyLower)}')" class="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-xs rounded-lg transition font-medium">Unban User</button>
                                                        <button onclick="adminEditBanReasonPrompt('${jsArg(usernameKeyLower)}')" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-xs rounded-lg transition">Edit Reason</button>`
@@ -5038,6 +5308,7 @@
         }
 
         window.adminReplyBugPrompt = function(bugId, currentReply, currentStatus) {
+            if (!modCan('bugs')) { showToast('You do not have permission to reply to reports', 'error'); return; }
             const inputsHtml = `
                 <div>
                     <label class="text-xs text-gray-400 mb-1 block">Issue Status</label>
@@ -5340,7 +5611,8 @@
             const uid = banTargetUid(usernameKey);
             if (!uid) { showToast("This account has no Firebase login yet, so it cannot be an admin.", "error"); return; }
             if (auth.currentUser && uid === auth.currentUser.uid && !newAdminStatus) { showToast("You cannot remove your own admin rights.", "error"); return; }
-            await db.ref('admins/' + uid).set(newAdminStatus ? true : null);   // the ONLY place admin rights are stored
+            if (newAdminStatus) { const upd = {}; upd['admins/' + uid] = true; upd['subAdmins/' + uid] = null; await db.ref().update(upd); }   // a full admin does not also stay a sub admin
+            else await db.ref('admins/' + uid).set(null);   // /admins is the ONLY place full admin rights are stored
             showToast("User role updated");
         }
 
@@ -5353,6 +5625,7 @@
                 const delUser = usersData.find(x => x.username && x.username.toLowerCase() === usernameKey) || {};
                 let markerSaved = false;
                 if (delUid) {
+                    await db.ref('subAdmins/' + delUid).remove().catch(() => {});
                     await db.ref('admins/' + delUid).remove().catch(() => {});      // (a ban, if there is one, is kept so a banned person cannot simply start over)
                     // the login itself can only be removed by its owner, so it is marked and removed when they next try to log in
                     await db.ref('deletions/' + delUid).set({ at: firebase.database.ServerValue.TIMESTAMP, email: String(delUser.authEmail || delUser.email || '').slice(0, 254), by: String(currentUser.username).slice(0, 40) }).then(() => { markerSaved = true; }).catch(() => {});
@@ -6290,7 +6563,7 @@
                 if (!au || au.emailVerified !== true) { deny('denied'); return; }
                 if (ticket.u && ticket.u !== au.uid) { deny('denied'); return; }      // the pass was made for a different login
                 // A fresh login token is requested at the same time: a disabled, deleted or revoked login is refused here instead of working until its old token expires
-                const [recs, ban, isAdmin] = await Promise.all([findOwnRecords(au.uid), readMyBan(), loadIsAdmin(au.uid), settingsP, (typeof au.getIdToken === 'function' ? au.getIdToken(true) : null)]);
+                const [recs, ban, isAdmin, subPerms] = await Promise.all([findOwnRecords(au.uid), readMyBan(), loadIsAdmin(au.uid), loadSubAdmin(au.uid), settingsP, (typeof au.getIdToken === 'function' ? au.getIdToken(true) : null)]);
                 const rec = recs.find(r => r.key === ticket.k);
                 if (!rec || !rec.val || rec.val.authUid !== au.uid || rec.val.activeSession !== ticket.sid) { deny('denied'); return; }
                 if (ban && ban.isBanned) {
@@ -6300,6 +6573,7 @@
                 }
                 const val = Object.assign({}, rec.val);
                 val.isAdmin = isAdmin;                             // admin rights come from /admins, never from the user record
+                subRaw = subPerms; mySub = isAdmin ? null : subPerms;   // sub admin rights come from /subAdmins (kept off currentUser on purpose)
                 if (Object.prototype.hasOwnProperty.call(val, 'password')) delete val.password;
                 currentUser = val;
                 mySessionId = ticket.sid;
@@ -6350,6 +6624,6 @@
         jbDashboardGate();
     </script>
     <!-- JB AI assistant (separate file) -->
-    <script src="jb-ai.js?v=20261128h"></script>
+    <script src="jb-ai.js?v=20261205a"></script>
 </body>
 </html>
