@@ -270,6 +270,7 @@
         '• **Moderate Global Chat** – delete members\' messages (never an admin\'s message)\n' +
         '• **Handle Bug & Suggest** – read all reports, set the status and reply (cannot delete them)\n' +
         '• **Send notifications** – the temporary banner for everyone online\n' +
+        '• **View members online / offline** – see usernames and whether each is online or offline (no personal details)\n' +
         '• **Temporary bans** – ban a regular member for 1–7 days and lift only the bans they placed\n' +
         'Sub admins get a **Moderator Panel** in the menu. They can **not** open the Admin Panel, see member details, change settings, shutdown or maintenance, delete users, or make anyone admin or sub admin. An admin can change or remove the access at any time.'
     },

@@ -33,13 +33,13 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://www.google.com" crossorigin>
-    <script src="tailwind.js?v=20261205a"></script>
+    <script src="tailwind.js?v=20261205b"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-check-compat.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261205a">
+    <link rel="stylesheet" href="style.css?v=20261205b">
 </head>
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
 <noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB</h1><p>JavaScript is required. Please enable it and log in again at <a href="index.html" style="color:#a78bfa">index.html</a>.</p></div></noscript>
@@ -258,7 +258,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261205a"></script>
+    <script src="app.js?v=20261205b"></script>
     <script>
 
         let notesData = [];
@@ -501,6 +501,7 @@
                     mine.set(firebase.database.ServerValue.TIMESTAMP);
                     const now = Date.now();
                     userRef.update({ isOnline: true, lastLogin: now });
+                    db.ref('memberList/' + usernameKey).set({ username: String(us.val() || usernameKey).slice(0, 40) }).catch(() => {});   // username list for sub admins (no personal data)
                     if (currentUser) {
                         currentUser.isOnline = true;
                         currentUser.lastLogin = now;
@@ -875,13 +876,15 @@
             { key: 'chat',   label: 'Moderate Global Chat',  desc: "Delete members' chat messages (never an admin's message)" },
             { key: 'bugs',   label: 'Handle Bug & Suggest',  desc: 'Read all reports, set Pending / In Progress / Solved and reply (cannot delete reports)' },
             { key: 'notify', label: 'Send notifications',    desc: 'Send or clear the temporary banner shown to everyone online' },
+            { key: 'members', label: 'View members online / offline', desc: 'See the list of member usernames and whether each one is online or offline (no personal details)' },
             { key: 'ban',    label: 'Temporary bans',        desc: 'Ban a regular member for up to 7 days and lift only the bans they placed themselves' }
         ];
         const SUB_MAX_BAN_DAYS = 7;
+        let modMembers = [], modMemberQuery = '', modMembersRefs = [], memberSyncBusy = false, memberSyncAt = 0;
         let mySub = null, subRaw = null, subRef = null, modBansRef = null, modBansData = [], bugDetach = null, adminSubMap = {};
         function normSub(v) {
             if (!v || typeof v !== 'object') return null;
-            return { chat: v.chat === true, bugs: v.bugs === true, notify: v.notify === true, ban: v.ban === true, by: String(v.by || '').slice(0, 40), at: Number(v.at) || 0 };
+            return { chat: v.chat === true, bugs: v.bugs === true, notify: v.notify === true, ban: v.ban === true, members: v.members === true, by: String(v.by || '').slice(0, 40), at: Number(v.at) || 0 };
         }
         async function loadSubAdmin(uid) { try { return normSub((await db.ref('subAdmins/' + uid).once('value')).val()); } catch (e) { return null; } }
         // true for admins (everything) and for sub admins that were given this permission
@@ -911,7 +914,42 @@
                 if (currentTab === 'mod') renderModBansList();
             }, () => {});
         }
+        function attachModMembersListeners() {
+            modMembersRefs.forEach(r => { try { r.off(); } catch (e) {} });
+            modMembersRefs = []; modMembers = [];
+            if (!currentUser || currentUser.isAdmin || !mySub || mySub.members !== true) return;
+            const ml = db.ref('memberList'), pr = db.ref('presence');   // usernames and online entries only, no personal details
+            ml.on('value', snap => {
+                modMembers = [];
+                snap.forEach(c => { const v = c.val(); if (v && v.username) modMembers.push(String(v.username)); });
+                if (currentTab === 'mod') renderModMembersList();
+            }, () => {});
+            pr.on('value', snap => {
+                presenceMap = {};
+                snap.forEach(c => { presenceMap[c.key.toLowerCase()] = c.val() || {}; });
+                if (currentTab === 'mod') renderModMembersList();
+            }, () => {});
+            modMembersRefs = [ml, pr];
+        }
+        // Admins keep /memberList (username list that sub admins may read) in step with /users
+        async function adminSyncMemberList() {
+            if (!currentUser || !currentUser.isAdmin || memberSyncBusy || Date.now() - memberSyncAt < 60000) return;
+            memberSyncBusy = true; memberSyncAt = Date.now();
+            try {
+                const have = (await db.ref('memberList').once('value')).val() || {};
+                const upd = {}, want = {};
+                usersRaw.forEach(u => {
+                    const k = String(u.username || '').toLowerCase();
+                    if (!/^[a-z0-9_ -]{3,40}$/.test(k)) return;
+                    want[k] = 1;
+                    if (!have[k] || have[k].username !== u.username) upd['memberList/' + k] = { username: String(u.username).slice(0, 40) };
+                });
+                Object.keys(have).forEach(k => { if (!want[k]) upd['memberList/' + k] = null; });
+                if (Object.keys(upd).length) await db.ref().update(upd);
+            } catch (e) {} finally { memberSyncBusy = false; }
+        }
         function detachSubWatchers() {
+            modMembersRefs.forEach(r => { try { r.off(); } catch (e) {} }); modMembersRefs = []; modMembers = [];
             try { if (subRef) subRef.off(); } catch (e) {}
             try { if (modBansRef) modBansRef.off(); } catch (e) {}
             try { if (bugDetach) bugDetach(); } catch (e) {}
@@ -927,6 +965,7 @@
             if (before === after) return;
             attachBugListener();
             attachModBansListener();
+            attachModMembersListeners();
             if (!next && currentTab === 'mod') switchTab('notes');
             else if (currentTab === 'mod') renderModTab(document.getElementById('tab-content'));
             else if (currentTab === 'chat') renderChatList();
@@ -983,6 +1022,14 @@
                     <h2 class="text-lg font-bold text-purple-300 border-b border-white/10 pb-2"><i class="fa fa-bug mr-1"></i>Bug & Suggest Reports</h2>
                     <div id="mod-bugs-list" class="space-y-3"></div>
                 </div>`;
+            const members = !can('members') ? '' : `
+                <div class="glass p-6 rounded-xl space-y-3 border border-emerald-500/30">
+                    <h2 class="text-lg font-bold text-emerald-300 border-b border-white/10 pb-2"><i class="fa fa-user mr-1"></i>Members</h2>
+                    <p class="text-xs text-gray-400">Usernames and whether each member is online or offline right now. Personal details are not shown to sub admins.</p>
+                    <input type="text" id="mod-member-search" value="${escapeHtml(modMemberQuery)}" oninput="modMemberQuery = this.value; renderModMembersList()" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by username..." class="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-emerald-400 text-sm">
+                    <p id="mod-member-count" class="text-[11px] text-gray-400"></p>
+                    <div id="mod-members-list" class="space-y-1.5 max-h-[420px] overflow-y-auto pr-1"></div>
+                </div>`;
             const ban = !can('ban') ? '' : `
                 <div class="glass p-6 rounded-xl space-y-3 border border-orange-500/30">
                     <h2 class="text-lg font-bold text-orange-300 border-b border-white/10 pb-2"><i class="fa fa-ban mr-1"></i>Temporary Ban</h2>
@@ -996,9 +1043,31 @@
                     <h3 class="text-sm font-bold text-orange-200 pt-2">Bans placed by you</h3>
                     <div id="mod-bans-list" class="space-y-2"></div>
                 </div>`;
-            container.innerHTML = `<div class="space-y-6 max-w-2xl mx-auto">${head}${notify}${chat}${bugs}${ban}</div>`;
+            container.innerHTML = `<div class="space-y-6 max-w-2xl mx-auto">${head}${notify}${chat}${bugs}${members}${ban}</div>`;
             renderModBugsList();
+            renderModMembersList();
             renderModBansList();
+        }
+
+        function renderModMembersList() {
+            const el = document.getElementById('mod-members-list');
+            if (!el || !modCan('members')) return;
+            const q = String(modMemberQuery || '').trim().toLowerCase();
+            const rows = modMembers.map(n => ({ n, on: isUserOnline({ username: n }) }))
+                .filter(r => !q || r.n.toLowerCase().includes(q))
+                .sort((a, b) => (b.on - a.on) || a.n.toLowerCase().localeCompare(b.n.toLowerCase()));
+            const onlineAll = modMembers.filter(n => isUserOnline({ username: n })).length;
+            const cnt = document.getElementById('mod-member-count');
+            if (cnt) cnt.textContent = onlineAll + ' online \u00b7 ' + (modMembers.length - onlineAll) + ' offline \u00b7 ' + modMembers.length + ' members';
+            if (rows.length === 0) { el.innerHTML = '<p class="text-xs text-gray-400 italic">' + (modMembers.length ? 'No member matches your search.' : 'No members to show yet.') + '</p>'; return; }
+            el.innerHTML = rows.map(r => `
+                <div class="flex items-center justify-between p-2.5 bg-white/5 rounded-xl border border-white/10">
+                    <div class="flex items-center space-x-2 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0 ${r.on ? 'bg-emerald-400 animate-pulse' : 'bg-gray-500'}"></span>
+                        <span class="text-sm text-purple-200 break-words">${escapeHtml(r.n)}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${r.on ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-gray-500/20 text-gray-400 border border-gray-500/30'}">${r.on ? 'ONLINE' : 'OFFLINE'}</span>
+                </div>`).join('');
         }
 
         function renderModBugsList() {
@@ -1318,6 +1387,7 @@
 
             attachBugListener();
             attachModBansListener();
+            attachModMembersListeners();
             watchSubAdmin();
 
             db.ref('globalChat').on('value', snap => {
@@ -1373,6 +1443,7 @@
                             }
                         });
                     }
+                    adminSyncMemberList();
                     rebuildUsersData();
                 });
             }
@@ -4441,6 +4512,7 @@
                     await db.ref('users/' + newKey).set(mergedRecord);
                     try { if (Object.keys(updates).length) await db.ref().update(updates); }
                     catch (moveErr) { await db.ref('users/' + newKey).remove().catch(() => {}); throw moveErr; }
+                    await db.ref('memberList/' + oldKey).remove().catch(() => {});
                     await db.ref('users/' + oldKey).remove();
                 } catch (err) {
                     showToast("Could not rename account: " + authErrorMessage(err), "error");
@@ -4563,6 +4635,7 @@
                     return; // stop so database and Authentication don't get out of sync
                 }
                 // ---- then the existing database cleanup ----
+                try { await db.ref('memberList/' + String(currentUser.username).toLowerCase()).remove(); } catch (e) {}
                 try { await db.ref('subAdmins/' + authUserToDelete.uid).remove(); } catch (e) {}   // a sub admin who deletes their account gives up the role
                 // (marker: if removing the login below fails, it is removed the next time this person signs in)
                 try { await db.ref('deletions/' + authUserToDelete.uid).set({ at: firebase.database.ServerValue.TIMESTAMP, email: String(currentUser.authEmail || currentUser.email || '').slice(0, 254), by: 'self' }); } catch (e) {}
@@ -5638,6 +5711,7 @@
                 } catch (chatErr) { jbLogErr('admin chat delete', chatErr); }
                 await db.ref(`users/${usernameKey}`).remove();
                 db.ref(`presence/${usernameKey}`).remove().catch(() => {});
+                db.ref(`memberList/${usernameKey}`).remove().catch(() => {});
                 await db.ref(`leaderboards/snake/${usernameKey}`).remove();
                 await db.ref(`leaderboards/memory/${usernameKey}`).remove();
                 await db.ref(`leaderboards/flappy/${usernameKey}`).remove();
@@ -6624,6 +6698,6 @@
         jbDashboardGate();
     </script>
     <!-- JB AI assistant (separate file) -->
-    <script src="jb-ai.js?v=20261205a"></script>
+    <script src="jb-ai.js?v=20261205b"></script>
 </body>
 </html>
