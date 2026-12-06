@@ -1779,7 +1779,11 @@
             } catch (e) { return null; }
         }
         // Leaves the dashboard page for the login page; "flash" tells the login page what to show (ban notice, other device, ...).
+        // These events go to the separate notice page (status.html). The address is built ONLY from this fixed list,
+        // never from anything typed, stored or received, so it can not be turned into an open redirect.
+        const JB_STATUS_PAGES = { ban: 'banned', otherdevice: 'otherdevice', removed: 'removed', shutdown: 'shutdown' };
         function jbGoToLogin(flash) {
             try { sessionStorage.removeItem(JB_TICKET_KEY); if (flash) sessionStorage.setItem(JB_FLASH_KEY, JSON.stringify(flash)); } catch (e) {}
-            window.location.replace('index.html');
+            const t = flash && typeof flash.type === 'string' && Object.prototype.hasOwnProperty.call(JB_STATUS_PAGES, flash.type) ? JB_STATUS_PAGES[flash.type] : '';
+            window.location.replace(t ? 'status.html#' + t : 'index.html');
         }

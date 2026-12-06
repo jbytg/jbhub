@@ -33,13 +33,13 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://www.google.com" crossorigin>
-    <script src="tailwind.js?v=20261205b"></script>
+    <script src="tailwind.js?v=20261205c"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-check-compat.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261205b">
+    <link rel="stylesheet" href="style.css?v=20261205c">
 </head>
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
 <noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB</h1><p>JavaScript is required. Please enable it and log in again at <a href="index.html" style="color:#a78bfa">index.html</a>.</p></div></noscript>
@@ -258,7 +258,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261205b"></script>
+    <script src="app.js?v=20261205c"></script>
     <script>
 
         let notesData = [];
@@ -781,9 +781,18 @@
         // re-renders the media when the shutdown config actually changed, so an
         // unrelated settings edit (e.g. the About text) doesn't restart it.
         let lastAppliedShutdownConfigStr = null;
+        // A regular member is sent to the notice page (status.html) when the admin shuts the server down. Only plain text of the admin's message is passed on.
+        let shutdownRedirected = false;
+        function jbShutdownRedirect() {
+            if (shutdownRedirected) return;
+            shutdownRedirected = true;
+            const cfg = globalSettings.shutdown || {};
+            jbGoToLogin({ type: 'shutdown', msg: String(cfg.message || '').slice(0, 500) });
+        }
         function syncShutdownLockdown() {
             if (!currentUser) return;
             const shutdownOn = !!(globalSettings.shutdown && globalSettings.shutdown.enabled);
+            if (shutdownOn && !currentUser.isAdmin) { jbShutdownRedirect(); return; }
             const screen = document.getElementById('shutdown-screen');
             const isLocked = screen && !screen.classList.contains('hidden');
             const currentConfigStr = JSON.stringify(globalSettings.shutdown || {});
@@ -6660,9 +6669,7 @@
                 setupBanWatcher(ticket.k);
                 setupSessionWatcher(ticket.k);
                 if (globalSettings.shutdown && globalSettings.shutdown.enabled && !currentUser.isAdmin) {
-                    jbEndWelcome(true);
-                    showShutdownScreen();
-                    lastAppliedShutdownConfigStr = JSON.stringify(globalSettings.shutdown || {});
+                    jbShutdownRedirect();
                     return;
                 }
                 await enterDashboard();            // the workspace opens behind the welcome screen ...
@@ -6698,6 +6705,6 @@
         jbDashboardGate();
     </script>
     <!-- JB AI assistant (separate file) -->
-    <script src="jb-ai.js?v=20261205b"></script>
+    <script src="jb-ai.js?v=20261205c"></script>
 </body>
 </html>
