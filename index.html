@@ -183,36 +183,6 @@
         <span id="toast-msg"></span>
     </div>
 
-    <!-- Account Ban / Suspension Screen -->
-    <div id="ban-screen" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-xl hidden flex flex-col items-center justify-center p-4">
-        <div class="glass max-w-sm w-full p-8 rounded-2xl border border-red-500/40 text-center space-y-4 win-welcome">
-            <div class="w-20 h-20 mx-auto rounded-full bg-red-500/20 flex items-center justify-center">
-                <i class="fa fa-ban text-red-400 text-3xl"></i>
-            </div>
-            <h2 class="text-2xl font-bold text-red-400">Account Suspended</h2>
-            <p id="ban-screen-type" class="text-xs uppercase tracking-widest font-semibold text-red-300"></p>
-            <div class="p-3 bg-white/5 border border-white/10 rounded-xl text-left">
-                <p class="text-xs text-gray-400 mb-1">Reason:</p>
-                <p id="ban-screen-reason" class="text-sm text-gray-200 whitespace-pre-wrap"></p>
-            </div>
-            <p id="ban-screen-unban-date" class="text-xs text-amber-300 hidden"></p>
-            <button onclick="closeBanScreen()" class="w-full p-3 bg-white/10 hover:bg-white/20 rounded-xl font-medium transition text-sm">Back to Login</button>
-        </div>
-    </div>
-
-    <!-- Another Device Login Notice -->
-    <div id="other-device-screen" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-xl hidden flex flex-col items-center justify-center p-4">
-        <div class="glass max-w-sm w-full p-8 rounded-2xl border border-blue-500/40 text-center space-y-4 win-welcome">
-            <div class="w-20 h-20 mx-auto rounded-full bg-blue-500/20 flex items-center justify-center">
-                <i class="fa fa-shield-halved text-blue-400 text-3xl"></i>
-            </div>
-            <h2 class="text-2xl font-bold text-blue-300">Logged Out For Safety</h2>
-            <p class="text-sm text-gray-300">Your account was just logged in from another device. For your account's security, this session has been signed out.</p>
-            <p class="text-xs text-gray-500">If this wasn't you, change your password immediately.</p>
-            <button onclick="closeOtherDeviceScreen()" class="w-full p-3 bg-white/10 hover:bg-white/20 rounded-xl font-medium transition text-sm">OK, Back to Login</button>
-        </div>
-    </div>
-
     <!-- Startup screen: stays until the server really answers (see "Startup screen" script) -->
     <div id="startup-screen" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:9800;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(24px, env(safe-area-inset-top)) 16px 24px;background:radial-gradient(circle at 50% 0%, #2a1650 0%, #0b0818 62%);color:#e5e7eb;">
         <div class="su-stars" aria-hidden="true"><span class="su-shoot"></span><span class="su-shoot"></span><span class="su-shoot"></span><span class="su-dot" style="left:6%;animation-delay:0.0s;animation-duration:7.2s;"></span><span class="su-dot" style="left:14%;animation-delay:2.1s;animation-duration:8.5s;"></span><span class="su-dot" style="left:23%;animation-delay:4.3s;animation-duration:6.8s;"></span><span class="su-dot" style="left:31%;animation-delay:1.2s;animation-duration:9.0s;"></span><span class="su-dot" style="left:40%;animation-delay:5.5s;animation-duration:7.4s;"></span><span class="su-dot" style="left:48%;animation-delay:3.1s;animation-duration:8.1s;"></span><span class="su-dot" style="left:57%;animation-delay:0.7s;animation-duration:6.6s;"></span><span class="su-dot" style="left:65%;animation-delay:4.8s;animation-duration:9.2s;"></span><span class="su-dot" style="left:73%;animation-delay:2.6s;animation-duration:7.7s;"></span><span class="su-dot" style="left:81%;animation-delay:5.9s;animation-duration:8.3s;"></span><span class="su-dot" style="left:88%;animation-delay:1.8s;animation-duration:6.9s;"></span><span class="su-dot" style="left:94%;animation-delay:3.7s;animation-duration:8.8s;"></span><span class="su-dot" style="left:10%;animation-delay:6.4s;animation-duration:9.5s;"></span><span class="su-dot" style="left:52%;animation-delay:6.9s;animation-duration:7.1s;"></span></div>
@@ -563,11 +533,6 @@
         // while creating: no keyboard actions, and the browser warns before leaving the page
         document.addEventListener('keydown', function (e) { if (accountCreating > 0) { e.preventDefault(); e.stopPropagation(); } }, true);
         window.addEventListener('beforeunload', function (e) { if (accountCreating > 0) { e.preventDefault(); e.returnValue = ''; } });
-
-        window.closeOtherDeviceScreen = function() {
-            fadeOutAndHide(document.getElementById('other-device-screen'));
-            document.getElementById('password').value = '';
-        }
 
         // After the page is open, actions that need the server wait a few seconds for it instead of failing at once
         async function ensureServerConnection(maxWaitMs) {
@@ -974,7 +939,7 @@
             if (gBan && gBan.isBanned) {
                 const banExpired = gBan.type === 'temporary' && gBan.unbanAt && Date.now() >= gBan.unbanAt;
                 if (banExpired) { try { await myBanRef().remove(); } catch (e) {} }
-                else { showBanScreen(gBan); try { await auth.signOut(); } catch (e) {} return; }
+                else { try { await auth.signOut(); } catch (e) {} jbGoToLogin({ type: 'ban', ban: gBan }); return; }
             }
 
             // Google proved ownership of this email, so link/verify the account
@@ -1756,7 +1721,7 @@
                 if (myBan && myBan.isBanned) {
                     const banExpired = myBan.type === 'temporary' && myBan.unbanAt && Date.now() >= myBan.unbanAt;
                     if (banExpired) { try { await myBanRef().remove(); } catch (e) {} }
-                    else { showBanScreen(myBan); try { await auth.signOut(); } catch (e) {} return; }
+                    else { try { await auth.signOut(); } catch (e) {} jbGoToLogin({ type: 'ban', ban: myBan }); return; }
                 }
 
                 currentUser = userVal;
@@ -1790,30 +1755,8 @@
             };
         })();
 
-        window.showBanScreen = function(ban) {
-            document.getElementById('ban-screen-type').innerText = ban.type === 'permanent' ? 'Permanent Ban' : 'Temporary Ban';
-            document.getElementById('ban-screen-reason').innerText = ban.reason || 'No reason provided.';
-
-            const unbanDateEl = document.getElementById('ban-screen-unban-date');
-            if (ban.type === 'temporary' && ban.unbanAt) {
-                unbanDateEl.innerText = `You will automatically regain access on ${new Date(ban.unbanAt).toLocaleDateString()}.`;
-                unbanDateEl.classList.remove('hidden');
-            } else {
-                unbanDateEl.classList.add('hidden');
-            }
-
-            document.getElementById('ban-screen').classList.remove('hidden');
-        }
-
-        window.closeBanScreen = function() {
-            fadeOutAndHide(document.getElementById('ban-screen'));
-            document.getElementById('password').value = '';
-        }
-
-        // Gate that runs right after a successful login/signup: if the admin has
-        // enabled a full server shutdown, regular users are sent straight to the
-        // lockdown screen instead of the normal welcome animation + dashboard.
-        // Admin accounts always bypass the lockdown so they can turn it back off.
+        // Runs right after a successful login/signup and opens the dashboard page. If the admin has shut the
+        // server down, the dashboard page sends regular users on to the notice page (status.html); admins always get in.
         function proceedAfterLogin() {
             try {
                 const saveBox = document.getElementById('save-account-checkbox');
@@ -1933,10 +1876,8 @@
             try { const raw = sessionStorage.getItem(JB_FLASH_KEY); sessionStorage.removeItem(JB_FLASH_KEY); f = raw ? JSON.parse(raw) : null; } catch (e) { f = null; }
             if (!f || !f.type) return;
             const show = () => {
-                if (f.type === 'ban' && f.ban) showBanScreen(f.ban);
-                else if (f.type === 'otherdevice') { const o = document.getElementById('other-device-screen'); if (o) o.classList.remove('hidden'); }
-                else if (f.type === 'removed') showToast('This account was removed or renamed. Please log in again.', 'error');
-                else if (f.type === 'loggedout') showToast('Logged out successfully');
+                // ban / otherdevice / removed / shutdown are shown on the notice page (status.html), not here
+                if (f.type === 'loggedout') showToast('Logged out successfully');
                 else if (f.type === 'denied') showToast('Please log in to open your dashboard.', 'error');
             };
             const wait = setInterval(() => { if (startupDone) { clearInterval(wait); setTimeout(show, 900); } }, 300);
