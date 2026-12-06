@@ -1019,52 +1019,6 @@
         </div>
     </div>
 
-    <!-- FLOATING AI ASSISTANT WIDGET -->
-    <div id="ai-widget" class="fixed bottom-5 right-5 z-50">
-        <!-- AI Toggle Button -->
-        <button onclick="toggleAiChat()" class="btn-neon w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-white text-xl sm:text-2xl shadow-2xl relative group">
-            <i class="fa-solid fa-robot"></i>
-            <span class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-slate-900 rounded-full animate-ping"></span>
-            <span class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-slate-900 rounded-full"></span>
-        </button>
-
-        <!-- AI Chat Window -->
-        <div id="ai-chat-window" class="hidden absolute bottom-16 right-0 w-[88vw] sm:w-80 glass-card-legendary rounded-2xl p-4 border border-sky-500/40 shadow-2xl flex-col">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center text-sm">
-                        <i class="fa-solid fa-brain"></i>
-                    </div>
-                    <div>
-                        <div class="text-xs font-bold font-orbitron text-white">JB-AI Assistant</div>
-                        <div class="text-[9px] text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span> Online</div>
-                    </div>
-                </div>
-                <button onclick="toggleAiChat()" class="text-slate-400 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-
-            <div id="ai-chat-body" class="h-48 overflow-y-auto space-y-2 text-xs pr-1 mb-3">
-                <div class="bg-slate-900/90 border border-slate-800 p-2.5 rounded-xl text-slate-300">
-                    👋 Hi! I'm <strong>JB-AI</strong>. Ask me what this website is or how to use JB HUB!
-                </div>
-            </div>
-
-            <!-- Suggested Quick Questions -->
-            <div class="flex flex-wrap gap-1 mb-2">
-                <button onclick="askAiQuestion('what is this website')" class="text-[10px] bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full">What is this?</button>
-                <button onclick="askAiQuestion('who built this')" class="text-[10px] bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full">Who built it?</button>
-                <button onclick="askAiQuestion('is it free')" class="text-[10px] bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">Is it free?</button>
-                <button onclick="askAiQuestion('which games can I play')" class="text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">Games?</button>
-                <button onclick="askAiQuestion('what tools are there')" class="text-[10px] bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 border border-pink-500/30 px-2 py-0.5 rounded-full">Tools?</button>
-            </div>
-
-            <div class="flex gap-1.5">
-                <input id="ai-input" type="text" placeholder="Ask AI..." onkeypress="if(event.key==='Enter') sendAiMessage()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
-                <button onclick="sendAiMessage()" class="btn-neon px-3 rounded-xl text-white text-xs"><i class="fa-solid fa-paper-plane"></i></button>
-            </div>
-        </div>
-    </div>
-
     <!-- INTERACTIVE JAVASCRIPT ENGINE -->
     <script>
         // --- 1. Interactive Particle Canvas with Explosion FX ---
@@ -1396,71 +1350,6 @@
             document.getElementById('snake-overlay').classList.remove('hidden');
         }
 
-        // --- 6. AI Assistant Logic ---
-        function toggleAiChat() {
-            const chat = document.getElementById('ai-chat-window');
-            chat.classList.toggle('hidden');
-            chat.classList.toggle('flex');
-        }
-
-        function askAiQuestion(q) {
-            document.getElementById('ai-input').value = q;
-            sendAiMessage();
-        }
-
-        function sendAiMessage() {
-            const input = document.getElementById('ai-input');
-            const text = input.value.trim().toLowerCase();
-            if (!text) return;
-
-            const chatBody = document.getElementById('ai-chat-body');
-            
-            // Add user message
-            const userMsg = document.createElement('div');
-            userMsg.className = 'bg-sky-500/20 border border-sky-500/40 p-2 rounded-xl text-sky-200 self-end ml-4 text-right';
-            userMsg.innerText = input.value;
-            chatBody.appendChild(userMsg);
-
-            input.value = '';
-            chatBody.scrollTop = chatBody.scrollHeight;
-
-            // Generate AI Response
-            setTimeout(() => {
-                let reply = "I'm not sure about that, but JB HUB offers Cloud Notes, 11 arcade games, Global Chat, leaderboards, JB TV and JB GUARD. Try asking about games, tools, security or graphics!";
-                const has = (...w) => w.some(k => text.includes(k));
-
-                if (has('tv', 'channel', 'guard', 'tool')) {
-                    reply = "The <strong>Tools</strong> section has <strong>JB TV</strong> (10,000+ free channels) and <strong>JB GUARD</strong> (helps secure your accounts). Both open in a new tab.";
-                } else if (has('lag', 'slow', 'graphic', 'setting', 'smooth', 'fps')) {
-                    reply = "Open <strong>Settings</strong> from the three-dot menu and pick a graphics mode: <strong>Low</strong> (fastest), <strong>Medium</strong> (default), <strong>High</strong> or <strong>Ultra</strong>. Choose Low if it lags!";
-                } else if (has('password', 'secur', 'safe', 'protect', 'verify', 'email')) {
-                    reply = "Passwords are checked by <strong>Firebase Authentication</strong> and never stored in the JB HUB database. After 3 wrong tries a security check appears, and your email is verified with a Firebase link.";
-                } else if (has('chat', 'message')) {
-                    reply = "<strong>Global Chat</strong> is a public live chat. Messages clear every 24 hours and you can delete your own anytime.";
-                } else if (has('leaderboard', 'rank', 'score', 'top')) {
-                    reply = "Every arcade game has its own <strong>leaderboard</strong>. Play, score high and switch between games to see who is on top!";
-                } else if (has('bug', 'suggest', 'idea', 'report')) {
-                    reply = "Use <strong>Bug &amp; Suggest</strong> in the menu to report a bug or share an idea.";
-                } else if (has('how many', 'list', 'snake', 'flappy', 'racer', 'runner', 'invader', '2048', 'memory', 'breakout', 'tower', 'dodger', 'glitch', 'game', 'arcade', 'play')) {
-                    reply = "There are <strong>11 arcade games</strong>: Cyber Snake, Memory Match, Flappy Bird, Breakout, 2048, Glitch Hunter, Neon Dodger, Space Invaders, Cyber Runner, Stack Tower and Neon Racer. You can also try Reflex and Snake in the sandbox above!";
-                } else if (has('note')) {
-                    reply = "Cloud Notes lets you save private notes (up to 5,000 characters each) and open them from any device, powered by Google Firebase.";
-                } else if (has('who', 'builder', 'creator', 'johan', 'built', 'made')) {
-                    reply = "JB HUB was designed and engineered from scratch by <strong>Johan Biju</strong>!";
-                } else if (has('free', 'cost', 'pay', 'price', 'ad')) {
-                    reply = "Yes! JB HUB is <strong>100% free forever</strong> and completely ad-free.";
-                } else if (has('what', 'about', 'website', 'jb hub', 'cloud')) {
-                    reply = "<strong>JB HUB</strong> is a Next-Gen Cloud Workspace & Arcade built by <strong>Johan Biju</strong>: cloud notes, 11 games, global chat, leaderboards and extra tools, all ad-free!";
-                }
-
-                const aiMsg = document.createElement('div');
-                aiMsg.className = 'bg-slate-900/90 border border-slate-800 p-2.5 rounded-xl text-slate-300 mr-4';
-                aiMsg.innerHTML = reply;
-                chatBody.appendChild(aiMsg);
-                chatBody.scrollTop = chatBody.scrollHeight;
-            }, 400);
-        }
-
         // --- 7. FAQ Accordion Controller ---
         function toggleFaq(element) {
             element.classList.toggle('active');
@@ -1505,5 +1394,7 @@
         };
     })();
     </script>
+    <!-- JB AI: the same shared assistant (jb-ai.js) that the login page and the dashboard use -->
+    <script src="jb-ai.js?v=20261205d"></script>
 </body>
 </html>

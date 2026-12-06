@@ -1,7 +1,7 @@
 /* ==========================================================
    JB AI  -  offline website assistant for JB HUB
    Works fully in the browser (no API key, no server).
-   Loaded by index.html with:  <script src="jb-ai.js"></script>
+   Loaded by index.html, dashboard.html and about_us.html with:  <script src="jb-ai.js"></script>
    To teach it something new, add an entry to KNOWLEDGE below
    (id, title, keys = words/phrases people may type, answer).
    ========================================================== */
@@ -62,12 +62,13 @@
     {
       id: 'chat',
       title: 'Global Chat',
-      keys: ['chat', 'global chat', 'message', 'messages', 'talk', 'public chat', 'cooldown', 'cool off', 'delete message'],
+      keys: ['chat', 'global chat', 'message', 'messages', 'talk', 'public chat', 'cooldown', 'cool off', 'delete message', 'who deleted my message', 'message deleted', 'my message disappeared', 'message removed', 'moderator deleted', 'chat moderation', 'chat rules'],
       answer:
         '**Global Chat** is a public chat that everyone can see.\n' +
         '• Messages automatically clear every **24 hours**.\n' +
         '• There is a **5 second cooldown** between messages.\n' +
         '• You can delete your own messages anytime.\n' +
+        '• **Admins** and **sub admins with the chat permission** can delete members\' messages that break the rules (a sub admin can never delete an admin\'s message).\n' +
         '• Admins can clear all messages.'
     },
     {
@@ -263,7 +264,7 @@
     {
       id: 'sub_admin',
       title: 'Sub Admin (limited moderator)',
-      keys: ['sub admin', 'subadmin', 'sub-admin', 'moderator', 'moderators', 'mod panel', 'moderator panel', 'limited admin', 'helper admin', 'junior admin', 'make sub admin', 'promote member', 'promote a member', 'what can a sub admin do', 'sub admin permissions', 'become moderator'],
+      keys: ['sub admin', 'subadmin', 'sub-admin', 'moderator', 'moderators', 'mod panel', 'moderator panel', 'limited admin', 'helper admin', 'junior admin', 'make sub admin', 'promote member', 'promote a member', 'what can a sub admin do', 'sub admin permissions', 'become moderator', 'how to become sub admin', 'how to become moderator', 'apply for moderator', 'apply sub admin', 'moderator panel', 'moderator access', 'junior moderator'],
       answer:
         'A **Sub Admin** is a member that an admin promoted to a **limited moderator**. They are not a full admin.\n' +
         '• An admin picks the person in **Admin Panel → User Accounts → Make Sub Admin** and switches on only what they may do:\n' +
@@ -276,19 +277,19 @@
     },
     {
       id: 'maintenance',
-      title: 'Maintenance / shutdown',
-      keys: ['maintenance', 'under maintenance', 'shutdown', 'shut down', 'server down', 'back soon', 'site down', 'locked section', 'section locked', 'black screen', 'temporarily closed'],
+      title: 'Maintenance (locked sections)',
+      keys: ['maintenance', 'under maintenance', 'section locked', 'locked section', 'section closed', 'tab closed', 'tab locked', 'tab under maintenance', 'this section is closed', 'black screen', 'section not working', 'tab disabled', 'feature disabled'],
       answer:
-        'Admins can put one of these sections **under maintenance**: Notes, Global Chat, Cyber Arcade, Bug & Suggest, Leaderboard or Tools. They can also run a full **Server Shutdown**: a full-screen message with no close button that blocks all regular users until an admin turns it off.\n' +
-        'During that time please wait and come back later. If it lasts very long, email **' + SITE.email + '**.'
+        'Admins can put one of these sections **under maintenance**: Notes, Global Chat, Cyber Arcade, Bug & Suggest, Leaderboard or Tools. Only that section is locked – the rest of JB HUB keeps working, and it opens again when the admin switches it back on.\n' +
+        'A full **Server Shutdown** is different (it closes everything for regular members) – ask me about **Server Shutdown**. If a section stays locked for a very long time, email **' + SITE.email + '**.'
     },
     {
       id: 'banned',
       title: 'Suspended account',
-      keys: ['suspended', 'banned', 'ban', 'blocked', 'temporary ban', 'permanent ban', 'unban', 'appeal', 'why banned', 'ban reason', 'suspension', 'account suspended', 'got banned', 'i am banned'],
+      keys: ['suspended', 'banned', 'ban', 'blocked', 'temporary ban', 'permanent ban', 'unban', 'appeal', 'why banned', 'ban reason', 'suspension', 'account suspended', 'got banned', 'i am banned', 'ban time', 'ban countdown', 'how long is the ban', 'ban finished', 'ban over', 'when will i be unbanned', 'get unbanned', 'remove ban', 'lift ban', 'ban removed', 'ban mistake', 'unfair ban'],
       answer:
-        '**Account Suspended** means an admin banned the account. The screen shows the ban type (**Temporary** or **Permanent**) and the **reason**. A temporary ban lifts automatically on the date shown.\n' +
-        'If you think it is a mistake, email the owner at **' + SITE.email + '** with your username. (The different message **Logged Out For Safety** just means your account was logged in on another device.)'
+        '**Account Suspended** means an admin banned the account (a **sub admin** can only give short **temporary** bans of 1 to 7 days). The notice page shows the ban **type** (Temporary or Permanent), the **reason**, and for a temporary ban the **end date with a live countdown**. When the time is over it tells you that you can log in again – no need to ask anyone.\n' +
+        'Permanent bans and mistakes: email the owner at **' + SITE.email + '** with your **username** and explain what happened. (The different message **Logged Out For Safety** just means your account was logged in on another device.)'
     },
     {
       id: 'security',
@@ -757,15 +758,152 @@
       title: 'Report a security problem',
       keys: ['security bug', 'security issue', 'vulnerability', 'found a vulnerability', 'report vulnerability', 'report security', 'exploit', 'data leak'],
       answer: 'Thank you for caring about security! Please email the details privately to **' + SITE.email + '** instead of posting them in Global Chat, and include the steps to reproduce the problem.'
-    }
+    },
+
+    {
+      id: 'status_page',
+      title: 'Notice page (status page)',
+      keys: ['notice page', 'status page', 'status.html', 'redirected', 'why redirected', 'redirect page', 'sent to another page', 'notice screen', 'information page', 'why am i on this page', 'what is this page', 'status screen', 'alert page', 'message page', 'warning page', 'error page', 'different page opened'],
+      answer:
+        'When something stops you from using JB HUB, you are taken to a clear **notice page** instead of a broken screen. It appears for:\n' +
+        '• **Server Shutdown** – the admin closed the site for a while\n' +
+        '• **Account Suspended** – a ban, with reason and time left\n' +
+        '• **Logged Out For Safety** – your account was opened on another device\n' +
+        '• **Account not found** – the account was removed or renamed\n' +
+        'The page only shows plain text, loads nothing from other websites and has one button back to the login page. Ask me about any of these for details.'
+    },
+    {
+      id: 'shutdown',
+      title: 'Server Shutdown',
+      keys: ['shutdown', 'shut down', 'server shutdown', 'server down', 'site down', 'website down', 'website not opening', 'site not opening', 'not opening', 'closed', 'temporarily closed', 'back soon', 'when will it open', 'when will site open', 'server off', 'server is off', 'turned off', 'admin closed the site', 'cant login shutdown', 'shutdown message'],
+      answer:
+        'A **Server Shutdown** means an admin closed JB HUB for everyone except admins (for updates, fixes or emergencies). You are taken to the notice page that says **Server shutdown** and, if the admin wrote one, shows a **message from the admin**.\n' +
+        '• Nothing is wrong with your account, device or internet.\n' +
+        '• Your notes, scores and account are safe.\n' +
+        '• Come back later and press **Try again**; when the admin switches the server back on you can log in as usual.\n' +
+        'If it lasts very long, email the owner at **' + SITE.email + '**.'
+    },
+    {
+      id: 'members_list',
+      title: 'Seeing members / who is online',
+      keys: ['member list', 'members list', 'see members', 'view members', 'list of members', 'all members', 'user list', 'users list', 'see users', 'see other users', 'who is online', 'who is offline', 'online members', 'offline members', 'online users', 'how many online', 'how many members', 'how many users', 'show members', 'members online', 'online offline list', 'find a user', 'search user', 'search member'],
+      answer:
+        'Regular members **cannot** see a list of other accounts – this protects everyone\'s privacy (in **Global Chat** you can see who is writing).\n' +
+        '• **Admins** see all members, with online / offline status, in the **Admin Panel**.\n' +
+        '• A **sub admin** can be given the **View members online / offline** permission: they get a **Members** list in their Moderator Panel with a search box and an **ONLINE / OFFLINE** badge – and nothing else (no emails, birthdays or other private details).'
+    },
+    {
+      id: 'site_names',
+      title: 'JB HUB / jbhub / JBHUB (same site) and the official link',
+      keys: ['jbhub or jb hub', 'jb hub or jbhub', 'difference between jbhub', 'same site', 'is jbhub same', 'spelling of jb hub', 'how to spell jb hub', 'jbhub official', 'official website', 'real website', 'fake website', 'is this official', 'original site', 'official site', 'official link', 'correct link', 'correct url', 'scam', 'is it safe link', 'phishing', 'copy site', 'clone'],
+      answer:
+        '**JB HUB**, **jbhub** and **JBHUB** (capital or small letters, with or without a space) all mean the **same website**.\n' +
+        'The official address is **' + SITE.url + '**. Only log in on that link – a look-alike address could be a fake page. JB HUB will never ask you to send your password by message or email.'
+    },
+    {
+      id: 'find_google',
+      title: 'Finding JB HUB on Google',
+      keys: ['google search', 'search on google', 'find on google', 'find jb hub', 'how to find website', 'not showing in google', 'indexed', 'google index', 'seo', 'search engine', 'bing', 'search result', 'cant find website', 'how to open website', 'website name', 'what to search', 'how to search jb hub'],
+      answer:
+        'Search Google for **JB HUB**, **jbhub** or **JBHUB** – any spelling works – or open the link **' + SITE.url + '** directly.\n' +
+        'A new or updated website can take days or even weeks to show up in search results, but the direct link always works. Tip: bookmark it or add it to your home screen.'
+    },
+    {
+      id: 'ai_typos',
+      title: 'JB AI and spelling mistakes / languages',
+      keys: ['spelling mistake', 'spelling mistakes', 'spelling', 'typo', 'typos', 'misspell', 'misspelled', 'wrong spelling', 'i typed wrong', 'cant spell', 'bad spelling', 'grammar', 'broken english', 'hinglish', 'manglish', 'malayalam', 'hindi', 'tamil', 'language', 'languages', 'english only', 'which language', 'speak hindi', 'speak malayalam'],
+      answer:
+        'You do not need perfect spelling. I fix typos (**"pasword"**, **"leaderbord"**, **"jbhab"**), short forms (**"pls"**, **"hw"**, **"wat"**), joined or split words (**"signup"** = **"sign up"**, **"jb hub"** = **"jbhub"**) and a few **Hinglish / Manglish** words (**"kya"**, **"kaise"**, **"evide"**, **"engane"**).\n' +
+        'If I still do not understand, I suggest the topics that look closest. The JB HUB website itself is in **English**.'
+    },
+    {
+      id: 'min_age',
+      title: 'Minimum age',
+      keys: ['minimum age', 'age limit', 'how old', 'age requirement', 'age 5', 'below 5', 'under 5', 'kids', 'children', 'child', 'small kids', 'underage', 'too young', 'age restriction', 'age to join', 'who can join', 'can kids use', 'can children join'],
+      answer:
+        'You need to be at least **5 years old** to create a JB HUB account. The **date of birth** you enter at sign-up (and when editing your profile) is checked, and an invalid or too-recent date is refused. Your date of birth and gender are **private** – only you and the admins can see them.'
+    },
+    {
+      id: 'login_locks',
+      title: 'Login locks / too many wrong tries',
+      keys: ['account locked', 'locked out', 'too many attempts', 'too many tries', '10 wrong', 'wrong password many times', 'device locked', 'network locked', 'login lock', 'locked', 'lock', 'try again later', 'blocked login', 'captcha after wrong', 'this device is locked', 'this network is locked', 'how long is the lock', 'lock time', 'unlock account'],
+      answer:
+        'To stop password guessing, JB HUB protects logins in three steps:\n' +
+        '• After **more than 3 wrong tries** a **captcha** (a small puzzle) appears.\n' +
+        '• After **10 wrong tries** the **device** can be locked for up to **1 day**, and the **network** (Wi-Fi / data) for up to **1 hour**.\n' +
+        '• The **account** itself can be locked until you **reset your password** with the email link (**Forgot password**) – a lock also expires by itself after a while.\n' +
+        'Tip: if you are not sure of the password, use **Forgot password** instead of guessing.'
+    },
+    {
+      id: 'vpn_extension',
+      title: 'VPN / ad-blocker / security check problems',
+      keys: ['vpn', 'proxy', 'adblock', 'ad blocker', 'adblocker', 'extension', 'extensions', 'security check', 'could not verify browser', 'verify your browser', 'app check', 'recaptcha', 'cant connect', 'cant connect to server', 'brave shield', 'privacy extension', 'firewall', 'connection blocked', 'blocked by extension', 'school wifi', 'office wifi'],
+      answer:
+        'Some **VPNs, proxies, ad blockers, privacy extensions, strict browser shields or school / office networks** can block the **security check** or the connection to the server. You may then see **"Can\'t connect"** or **"security check could not verify your browser"**.\n' +
+        'Try this: 1) turn the VPN / blocker off for JB HUB, 2) open it in a normal (non-private) window, 3) refresh, 4) switch between Wi-Fi and mobile data, 5) update your browser. Still stuck? Email **' + SITE.email + '** with a screenshot.'
+    },
+    {
+      id: 'clear_cache',
+      title: 'Old version / clear cache / hard refresh',
+      keys: ['clear cache', 'clear cookies', 'hard refresh', 'old version', 'not updating', 'update not showing', 'changes not showing', 'same old page', 'ctrl f5', 'ctrl shift r', 'refresh cache', 'cached', 'site data', 'clear site data', 'cache problem', 'new feature not showing', 'still old', 'page not updated'],
+      answer:
+        'If JB HUB looks old or a new feature does not show, your browser may be keeping an old copy:\n' +
+        '• **PC:** press **Ctrl + Shift + R** (or **Ctrl + F5**) for a hard refresh.\n' +
+        '• **Phone:** close the tab and open the link again; if needed clear this site\'s data in the browser settings (your account is in the cloud, so you will not lose it – just log in again).\n' +
+        'JB HUB normally updates by itself within moments of a new version.'
+    },
+    {
+      id: 'report_user',
+      title: 'Reporting a user / abuse',
+      keys: ['report user', 'report a user', 'report someone', 'abuse', 'abusive', 'harass', 'harassment', 'bully', 'bullying', 'spam user', 'bad words', 'offensive', 'inappropriate', 'someone is disturbing', 'complain', 'complaint', 'user is rude', 'rude user', 'hate', 'threat', 'fake account', 'impersonate'],
+      answer:
+        'If someone breaks the rules, tell us:\n' +
+        '• Open **Bug & Suggest**, write the person\'s **username** and what happened (what they said or did, and when), then send it – admins read every report.\n' +
+        '• Or email the owner at **' + SITE.email + '**.\n' +
+        'Admins and chat moderators can delete messages and ban accounts. Never share your password with anyone, even if they say they are an admin.'
+    },
+    {
+      id: 'about_page',
+      title: 'About Us page',
+      keys: ['about us', 'about us page', 'about page', 'special thanks', 'credits', 'about us html', 'info page', 'what is inside jb hub', 'everything inside', 'full details page', 'more details page'],
+      answer:
+        'The **About Us** page explains everything inside JB HUB – cloud notes, the 11-game Cyber Arcade, JB TV, JB GUARD, graphics modes and security – and has a button to log in. Inside your account you can also open **About** from the **⋮ menu** (it includes the rules and **Special Thanks**). JB AI (me) is available on that page too.'
+    },
+    {
+      id: 'device_storage',
+      title: 'What is stored on my device',
+      keys: ['what is stored on my device', 'local storage', 'cookies', 'browser storage', 'stored in browser', 'saved on device', 'data on my phone', 'what do you store', 'do you use cookies', 'tracking', 'track me', 'tracker', 'ip address', 'my ip', 'data collected', 'what data', 'personal data', 'data safe'],
+      answer:
+        '**On your device** JB HUB keeps only small things: the **saved accounts** list (usernames), an optional **saved password** (encrypted on your device), your **graphics mode**, and wrong-password counters for the device lock.\n' +
+        '**In the cloud** it keeps your account details, notes, scores and chat. Your password is handled by Firebase Authentication and is never stored in the JB HUB database, and a network lock uses only a one-way **hash** of your IP that expires. JB HUB shows **no ads**.'
+    },
+    {
+      id: 'theme',
+      title: 'Look and theme',
+      keys: ['dark mode', 'light mode', 'theme', 'themes', 'neon design', 'wallpaper', 'background colour', 'change theme', 'white mode', 'night mode', 'change design', 'change look'],
+      answer:
+        'JB HUB uses a **dark neon glass** design (purple, pink and blue). It has no separate light mode. You can make it lighter or fancier with the **graphics mode** in **Settings** (Low, Medium, High, Ultra), and you can colour words inside your notes.'
+    },
+    {
+      id: 'whats_new',
+      title: 'What is new',
+      keys: ['what is new', 'whats new', 'new features', 'new update', 'latest update', 'latest version', 'changelog', 'recent changes', 'recently added', 'new things', 'update log', 'any updates'],
+      answer:
+        '**Recent additions to JB HUB:**\n' +
+        '• **Sub Admins** – limited moderators with a Moderator Panel (chat, bug reports, notifications, members list, short bans)\n' +
+        '• A clean **notice page** for shutdowns, bans and safety logouts\n' +
+        '• **JB AI** now fixes spelling mistakes and works on the About page too\n' +
+        'Ask me about any of them.'
+    },
+
   ];
 
-  const GREETINGS = ['hi', 'hello', 'hey', 'hii', 'hiii', 'heyy', 'hlo', 'hola', 'howdy', 'yo', 'sup', 'good morning', 'good evening', 'good afternoon', 'good day', 'namaste', 'namaskaram', 'vanakkam'];
+  const GREETINGS = ['hi', 'hello', 'hey', 'hii', 'hiii', 'heyy', 'hlo', 'hola', 'howdy', 'yo', 'sup', 'good morning', 'good evening', 'good afternoon', 'good day', 'namaste', 'namaskaram', 'vanakkam', 'hai', 'hii there', 'hey there', 'hello there', 'good evening jb ai', 'salaam', 'salam', 'sat sri akal', 'hola amigo'];
   const THANKS = ['nice', 'great', 'cool', 'awesome', 'ok', 'okay', 'fine', 'perfect', 'good', 'super', 'wow', 'got it', 'understood', 'k', 'oh', 'ohh', 'i see', 'alright'];
   const BYES = ['bye', 'bye bye', 'goodbye', 'see you', 'see ya', 'cya', 'good night', 'take care', 'ok bye', 'gn', 'tata'];
-  const FILLER = new Set(['jb', 'ai', 'jbai', 'bro', 'buddy', 'friend', 'there', 'sir', 'mam', 'bot', 'assistant', 'dear', 'hub', 'all', 'everyone']);
+  const FILLER = new Set(['jbhub', 'jb', 'ai', 'jbai', 'bro', 'buddy', 'friend', 'there', 'sir', 'mam', 'bot', 'assistant', 'dear', 'hub', 'all', 'everyone']);
 
-  const SUGGESTIONS = ['What is JB HUB?', 'Where is the menu?', 'Tell me the features', 'Why do I get an error?', 'List the games', 'How do I sign up?', 'Fix lag', 'Contact the owner', 'Who made this?'];
+  const SUGGESTIONS = ['What is JB HUB?', 'Where is the menu?', 'Tell me the features', 'Why do I get an error?', 'List the games', 'How do I sign up?', 'Fix lag', 'Contact the owner', 'Who made this?', 'What is a Sub Admin?', 'Why am I banned?', 'What is new', 'Login locks', 'Is JB HUB free?'];
 
   /* ---------------- 2. THE "AI" (smart matching) ---------------- */
   const STOP = new Set(['the', 'a', 'an', 'is', 'are', 'to', 'of', 'in', 'on', 'for', 'and', 'or', 'do', 'does', 'i', 'me', 'my', 'you', 'your', 'can', 'how', 'what', 'where', 'when', 'why', 'it', 'this', 'that', 'with', 'about', 'please', 'tell', 'there', 'any', 'have', 'has', 'be', 'at', 'from', 'get', 'am', 'im', 'was', 'will', 'would', 'could', 'should', 'so', 'if', 'then', 'its', 'we', 'us', 'our', 'they', 'them', 'he', 'she', 'his', 'her', 'did', 'been', 'being', 'just', 'some', 'want', 'know', 'need', 'like', 'very', 'really', 'also']);
@@ -782,6 +920,85 @@
     lb: 'leaderboard', gms: 'games', admn: 'admin', hlp: 'help', nd: 'and', n: 'and', dont: "don't", doesnt: "doesn't", didnt: "didn't", cant: "can't", wont: "won't"
   };
 
+
+  // ---- extra spelling help: common misspellings (wrong=right, _ means a space) ----
+  const MISSPELL = {};
+  ('jbhab=jbhub jbhubb=jbhub jbhup=jbhub jbhob=jbhub jbhb=jbhub jbhubs=jbhub jbhubwebsite=jbhub_website jbhubgames=jbhub_games jbhubnotes=jbhub_notes jbhublogin=jbhub_login jbhubchat=jbhub_chat ' +
+   'helo=hello hllo=hello hellow=hello hullo=hello helloo=hello heloo=hello heyyy=hey hey=hey ' +
+   'thnks=thanks thanx=thanks thankyou=thank_you thanku=thank_you tnx=thanks thnx=thanks thanq=thank_you ' +
+   'acount=account accout=account acconut=account accaunt=account accunt=account acoount=account acouts=accounts ' +
+   'loign=login lgoin=login logn=login loggin=login logim=login lonin=login logiin=login logins=login signin=login sigin=login sinin=login ' +
+   'logot=logout lougout=logout logoutt=logout logou=logout signout=logout ' +
+   'singup=signup sinup=signup sigup=signup signp=signup signu=signup sginup=signup regester=register registor=register registar=register regstration=registration rejister=register registr=register ' +
+   'pasword=password passwrod=password passsword=password paswrd=password passwrd=password pasward=password passward=password pssword=password psword=password paswd=password passwor=password psswrd=password pasw0rd=password ' +
+   'usernam=username usrname=username usernme=username usrnm=username ' +
+   'emial=email emal=email emailid=email_id gmial=gmail gmal=gmail gmaill=gmail mial=mail ' +
+   'verfication=verification verifcation=verification verificaton=verification verifiction=verification verifaction=verification verifiy=verify verfy=verify vrify=verify verifed=verified veryfy=verify ' +
+   'forgt=forgot forgoten=forgot forgott=forgot forgat=forgot frogot=forgot forgetten=forgot forgotton=forgot ' +
+   'resset=reset reseet=reset resett=reset ' +
+   'leaderbord=leaderboard leadrboard=leaderboard ledaerboard=leaderboard leaderbourd=leaderboard leaderbaord=leaderboard lederboard=leaderboard leaderboar=leaderboard leadboard=leaderboard liderboard=leaderboard ' +
+   'gaems=games gamse=games gamez=games gams=games gmes=games gam=game gaem=game ' +
+   'arcad=arcade arkade=arcade acade=arcade arcde=arcade arcaed=arcade ' +
+   'snak=snake snek=snake snakee=snake memmory=memory memroy=memory memorie=memory flapy=flappy flappi=flappy flapi=flappy ' +
+   'brekout=breakout breakut=breakout brik=brick doger=dodger dodgr=dodger invaderz=invaders invadrs=invaders runer=runner stck=stack racr=racer ' +
+   'noets=notes notse=notes nots=notes noet=note notebok=notebook ' +
+   'chta=chat chatt=chat caht=chat chats=chat ' +
+   'mesage=message messege=message massage=message masage=message mssg=message mesg=message messeges=messages mesages=messages ' +
+   'notifcation=notification notificaton=notification notifiction=notification notfication=notification notifaction=notification notifcations=notifications ' +
+   'setings=settings settngs=settings settins=settings seting=setting setting=setting ' +
+   'grafics=graphics graphix=graphics grphics=graphics grapics=graphics graphis=graphics ' +
+   'eror=error errer=error erorr=error errror=error erro=error errors=error ' +
+   'problm=problem proble=problem probelm=problem prblm=problem probem=problem problems=problem ' +
+   'websit=website wesite=website webside=website websight=website webiste=website ' +
+   'feture=feature featur=feature featres=features fetures=features featurs=features ' +
+   'suspnded=suspended suspendd=suspended suspeded=suspended baned=banned bannd=banned bannad=banned bnned=banned ' +
+   'shutdwon=shutdown shutdon=shutdown shutdoun=shutdown shuttdown=shutdown sutdown=shutdown shutdwn=shutdown ' +
+   'maintanance=maintenance maintenence=maintenance maintainance=maintenance maintnance=maintenance maintaince=maintenance maintenace=maintenance ' +
+   'adimn=admin addmin=admin amdin=admin admn=admin adming=admin admins=admin ' +
+   'modrator=moderator moderater=moderator moderatr=moderator modarator=moderator moderatot=moderator ' +
+   'subadmn=sub_admin subadimn=sub_admin subadmin=sub_admin subadmins=sub_admin ' +
+   'delet=delete deleet=delete delte=delete deltee=delete deleat=delete ' +
+   'creat=create craete=create chnage=change chage=change chnge=change ' +
+   'downlod=download dowload=download donwload=download instal=install instll=install upadte=update updat=update ' +
+   'wher=where wheer=where whre=where wehre=where whn=when whne=when hwo=how hou=how woh=who wy=why whay=why wich=which whihc=which wat=what whta=what waht=what ' +
+   'ownr=owner owener=owner onwer=owner creater=creator craetor=creator creatr=creator ' +
+   'contct=contact conact=contact contac=contact cantact=contact suport=support supprt=support ' +
+   'plese=please peple=people poeple=people freind=friend frend=friend ' +
+   'securty=security securtiy=security sekurity=security secuirty=security privcy=privacy privasy=privacy pivacy=privacy privet=private privte=private gaurd=guard ' +
+   'chanel=channel chanell=channel chanels=channels channles=channels telivision=television ' +
+   'brith=birth bithday=birthday birtday=birthday brithday=birthday gendr=gender gneder=gender ' +
+   'captca=captcha chaptcha=captcha capcha=captcha captch=captcha capatcha=captcha ' +
+   'googel=google gogle=google googl=google gooogle=google fone=phone phon=phone mobil=mobile mobille=mobile moblie=mobile ' +
+   'browsr=browser brouser=browser browzer=browser crome=chrome slwo=slow laging=lagging ' +
+   'refrsh=refresh refesh=refresh rfresh=refresh intenet=internet internt=internet inernet=internet interent=internet ' +
+   'conect=connect connet=connect conection=connection connecton=connection netwrok=network netowrk=network sever=server servr=server serer=server ' +
+   'availble=available avilable=available becouse=because becuase=because diffrent=different diferent=different diffrence=difference ' +
+   'recieve=receive recive=receive unabel=unable acess=access acces=access workin=working workng=working wrng=wrong worng=wrong corect=correct corrct=correct ' +
+   'langauge=language languge=language colur=color hilight=highlight highlite=highlight storge=storage storag=storage limt=limit limite=limit ' +
+   'remeber=remember rember=remember profle=profile prfile=profile pictur=picture pcture=picture scor=score scroe=score socre=score pionts=points levl=level ' +
+   'esay=easy abot=about abuot=about aboutt=about develper=developer devoloper=developer developr=developer firbase=firebase firebas=firebase ' +
+   'whatsnew=what_is_new onlien=online onlne=online offlin=offline ofline=offline ofiline=offline ' +
+   'tutorail=tutorial tutoral=tutorial instruction=instruction instrction=instruction explian=explain explaine=explain expain=explain ' +
+   'bugg=bug bgu=bug sugestion=suggestion suggstion=suggestion sugest=suggest suggessions=suggestions ' +
+   'sccore=score sore=score hihg=high hige=high lowest=lowest ' +
+   'oppen=open opn=open clse=close closee=close ' +
+   'sppeed=speed spede=speed fsat=fast fatser=faster ' +
+   'cangeusername=change_username chnageusername=change_username').split(' ').forEach(function (p) {
+    const i = p.indexOf('=');
+    if (i > 0) MISSPELL[p.slice(0, i)] = p.slice(i + 1).replace(/_/g, ' ');
+  });
+  // texting shortcuts and common Hinglish / Manglish words -> English
+  Object.assign(SLANG, {
+    kya: 'what', kese: 'how', kaise: 'how', kaisa: 'how', kahan: 'where', kaha: 'where', kyun: 'why', kyu: 'why', kyon: 'why', kab: 'when', kon: 'who', kaun: 'who',
+    kitna: 'how much', kitne: 'how many', mujhe: 'me', mera: 'my', meri: 'my', tera: 'your', apna: 'my', nahi: 'not', nahin: 'not', nhi: 'not', nai: 'not', haan: 'yes',
+    hain: 'is', hai: 'is', bhai: 'bro', yaar: 'bro', batao: 'tell', btao: 'tell', bata: 'tell', khelna: 'play', khel: 'play', kholo: 'open', dikhao: 'show', banao: 'make', bnao: 'make', milega: 'get', sakta: 'can', sakte: 'can',
+    enthanu: 'what is', enthaanu: 'what is', enthu: 'what', entha: 'what', evide: 'where', evideya: 'where', engane: 'how', enganeya: 'how', aaranu: 'who is', aaru: 'who', ethra: 'how much',
+    ente: 'my', ninte: 'your', njan: 'i', nee: 'you', sheri: 'ok', ano: 'is', aano: 'is', illa: 'not', venam: 'want', cheyyam: 'do', cheyyan: 'do', cheyyuka: 'do',
+    pliz: 'please', plzz: 'please', thx: 'thanks', ty: 'thanks', k: 'ok', kk: 'ok', ok: 'ok', idk: 'i do not know', imo: 'i think', btw: 'by the way', asap: 'as soon as possible',
+    sgnup: 'signup', sgn: 'sign', lgn: 'login', nme: 'name', nam: 'name', frgt: 'forgot', fgt: 'forgot', ps: 'password', pw: 'password', pass: 'password', sn: 'sign', usr: 'user', usrs: 'users', gme: 'game', ntes: 'notes', nte: 'note',
+    cn: 'can', cnt: "can't", hv: 'have', dnt: "don't", wnt: 'want', wanna: 'want to', gonna: 'going to', gotta: 'have to', lemme: 'let me', dunno: 'do not know', ya: 'you', yu: 'you', ur: 'your'
+  });
+
   const COMMON = ('about above after again all also always and any are ask back bad because been before best better between big both but call can change check clear close come could create day did does doing done down each easy enter even every fast feel find first fix for forgot found free from game get give going good got great had has have help here home how into just keep know last later less let like little look made make many may more most much must name need never new next not now off old once only open other our out over own page part people play please problem put question read really right run said same save say see send set should show since slow some something soon still stop such take tell than thank that their them then there these they thing think this those time too try turn under until use used user very wait want was way well went were what when where which while who why will with without work would write wrong yes yet you your hello thanks bye sorry love joke funny live from country date today tomorrow phone mobile computer laptop mode dark light sound music video photo picture image color colour language english hindi malayalam tamil school college student teacher friend family money cheap price cost buy sell shop order delivery complete finish start begin end stop pause resume restart again once twice thrice many few lot lots whole half full empty open close lock unlock safe danger hidden secret public private').split(' ');
 
   const KEYWORDS = new Set();
@@ -790,7 +1007,8 @@
   STOP.forEach(function (w) { CAND.add(w); KNOWN.add(w); });
 
   function norm(s) {
-    return String(s).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+    return String(s).toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/\bj ?-?b ?-?h ?-?[aou] ?-?b+s?\b/g, 'jbhub');   // "JB HUB", "j b h u b", "jb-hub", "jbhab" -> jbhub
   }
 
   // Levenshtein distance with adjacent-letter swaps counted as one typo
@@ -815,11 +1033,23 @@
     });
     norm(String(e.answer).replace(/\*\*/g, '')).split(' ').forEach(function (w) { if (w) KNOWN.add(w); });
   });
+  GREETINGS.concat(THANKS, BYES).forEach(function (p) { norm(p).split(' ').forEach(function (w) { if (w.length >= 3) { CAND.add(w); KNOWN.add(w); } }); });
+  Object.keys(MISSPELL).forEach(function (k) { KNOWN.delete(k); });
   const CAND_LIST = Array.from(CAND).filter(function (w) { return w.length >= 3 && /^[a-z]+$/.test(w); });
 
-  // Fix ONE word: texting shortcuts, joined words (mainmenu), and spelling mistakes (hapends -> happens)
+  // consonant skeleton: "pswrd" / "passwrd" / "pasword" all become "pswrd" (vowels dropped, repeats merged)
+  function skeleton(w) { return w.replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1'); }
+  const SKEL = {};
+  CAND_LIST.forEach(function (c) {
+    if (c.length < 5) return;
+    const k = c[0] + skeleton(c.slice(1));
+    (SKEL[k] = SKEL[k] || []).push(c);
+  });
+
+  // Fix ONE word: texting shortcuts, known misspellings, joined words (mainmenu), and spelling mistakes (hapends -> happens)
   function correctWord(w) {
-    if (SLANG[w]) return SLANG[w];
+    if (Object.prototype.hasOwnProperty.call(MISSPELL, w)) return MISSPELL[w];
+    if (Object.prototype.hasOwnProperty.call(SLANG, w)) return SLANG[w];
     if (w.length < 4 || KNOWN.has(w) || /[^a-z]/.test(w)) return w;
     if (w.length >= 6) {
       for (let i = 3; i <= w.length - 3; i++) {
@@ -836,7 +1066,12 @@
       const pen = d + (c[0] === w[0] ? 0 : 0.6) - (KEYWORDS.has(c) ? 0.05 : 0);
       if (pen <= maxD && pen < bestPen) { best = c; bestPen = pen; }
     }
-    return best || w;
+    if (best) return best;
+    if (w.length >= 4) {                       // last chance: same consonants (leaderbrd -> leaderboard)
+      const arr = SKEL[w[0] + skeleton(w.slice(1))];
+      if (arr && arr.length === 1 && Math.abs(arr[0].length - w.length) <= 4) return arr[0];
+    }
+    return w;
   }
 
   // Fix a whole (already normalised) question
@@ -850,21 +1085,26 @@
     const all = q.split(' ');
     const words = all.filter(function (w) { return w && !STOP.has(w); });
     const wset = new Set(all);
+    const cq = q.replace(/ /g, '');                                             // the question without spaces
     let total = 0;
     for (const key of entry.keys) {
       const k = norm(key);
       if (!k) continue;
       if (k.includes(' ')) {
         const kw = k.split(' ');
+        const ck = k.replace(/ /g, '');
         if (q.includes(k)) total += 4 + kw.length;                              // exact phrase
         else if (kw.every(function (x) { return wset.has(x); })) total += 3 + kw.length; // same words, any order
+        else if (ck.length >= 6 && cq.includes(ck)) total += 3 + kw.length;     // same letters, spaces differ ("leader board")
         continue;
       }
+      let hit = false;
       for (const w of words) {
-        if (w === k) total += 3;
-        else if (w.length > 3 && k.length > 3 && (w.startsWith(k) || k.startsWith(w))) total += 2;
-        else if (w.length > 4 && k.length > 4 && lev(w, k) <= 1) total += 2; // typo tolerance
+        if (w === k) { total += 3; hit = true; }
+        else if (w.length > 3 && k.length > 3 && (w.startsWith(k) || k.startsWith(w))) { total += 2; hit = true; }
+        else if (w.length > 4 && k.length > 4 && lev(w, k) <= 1) { total += 2; hit = true; } // typo tolerance
       }
+      if (!hit && k.length >= 5 && cq.length > k.length && cq.includes(k)) total += 2;       // "sign up" = "signup"
     }
     // title in the query is a strong signal
     const tn = norm(entry.title);
@@ -986,7 +1226,15 @@
 
     // ---- one question ----
     const ranked = rank(raw);
-    if (!ranked.length || ranked[0].s < MIN_SCORE) return fallback();
+    if (!ranked.length || ranked[0].s < MIN_SCORE) {
+      const near = ranked.filter(function (x) { return x.s >= 1; }).slice(0, 3).map(function (x) { return x.e.title; });
+      if (near.length) {
+        state.ranked = ranked.slice(0, 3).map(function (x) { return x.e; });
+        state.shown = new Set();
+        return reply1("I am not completely sure what you mean. Did you mean one of these? Tap a topic below, or ask again in different words.", near);
+      }
+      return fallback();
+    }
 
     const best = ranked[0];
     let text = best.e.answer;
@@ -1122,5 +1370,5 @@
   else build();
 
   // Expose for testing / extending from the console
-  window.JBAI = { ask: reply, knowledge: KNOWLEDGE, fix: function (t) { return fixQuery(norm(t)); } };
+  window.JBAI = { ask: reply, knowledge: KNOWLEDGE, fix: function (t) { return fixQuery(norm(t)); }, rank: function (t) { return rank(t).map(function (x) { return { id: x.e.id, s: x.s }; }); } };
 })();
