@@ -127,8 +127,11 @@
             });
         }
 
+        // Set when JB HUB itself sends the person away (shutdown, ban, other-device logout, logout): no browser popup then.
+        let jbLeavingForced = false;
         // Web Refresh / Page Exit Confirmation Notice
         window.addEventListener('beforeunload', function (e) {
+            if (jbLeavingForced) return;                                      // JB HUB is moving the person on purpose
             if (typeof currentUser === 'undefined' || !currentUser) return;   // login screen / visitors / search crawlers: leave without a popup
             const message = 'Refreshing or leaving this page will end your JB HUB session (you will have to log in again) and reset temporary workspace progress to protect system security.';
             e.preventDefault();
@@ -1782,7 +1785,14 @@
         // These events go to the separate notice page (status.html). The address is built ONLY from this fixed list,
         // never from anything typed, stored or received, so it can not be turned into an open redirect.
         const JB_STATUS_PAGES = { ban: 'banned', otherdevice: 'otherdevice', removed: 'removed', shutdown: 'shutdown' };
+        // true while the admin's shutdown is on (and its optional "ends at" time has not passed yet)
+        function jbShutdownActive(cfg) {
+            if (!cfg || cfg.enabled !== true) return false;
+            const ends = Number(cfg.endsAt);
+            return !(isFinite(ends) && ends > 0 && serverNow() >= ends);
+        }
         function jbGoToLogin(flash) {
+            jbLeavingForced = true;                                           // never show "Leave site? Changes may not be saved" here
             try { sessionStorage.removeItem(JB_TICKET_KEY); if (flash) sessionStorage.setItem(JB_FLASH_KEY, JSON.stringify(flash)); } catch (e) {}
             const t = flash && typeof flash.type === 'string' && Object.prototype.hasOwnProperty.call(JB_STATUS_PAGES, flash.type) ? JB_STATUS_PAGES[flash.type] : '';
             window.location.replace(t ? 'status.html#' + t : 'index.html');

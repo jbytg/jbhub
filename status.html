@@ -2,63 +2,64 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JB HUB status</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0818">
-<!-- Locked down: no outside files, no network requests, only this page's own script and style may run. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+mmVyAWLpixV+0aUfhT/OqkCBs1SZTz+1vQBxhAoBGY='; style-src 'sha256-DQoxNtTY/lanq6eMP8W+GWZfZKGewl3zdFLNpMzJUAE='; img-src 'self'; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Locked down: only this page's own script runs; the only outside hosts are Google/Firebase (live shutdown status) and the admin's own https video, audio and image links. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8DhkEXW+Tj5mbKjMZCwiZ1hPuAEUMDQcEE+vA+ubNO0=' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src https: blob:; connect-src https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseapp.com https://www.google.com https://www.gstatic.com; frame-src https://www.youtube-nocookie.com https://www.google.com; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:dark;--bg:#0b0818;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#e5e7eb;--dim:#9ca3af;--acc:#a78bfa}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#2a1257 0%,transparent 60%),radial-gradient(900px 500px at 100% 110%,#0f2a5a 0%,transparent 55%),var(--bg);color:var(--txt);display:flex;align-items:center;justify-content:center;padding:20px;min-height:100vh}
+body.sdmode{padding:0;overflow:hidden;background:#050310}
+[hidden]{display:none!important}
 .card{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px 24px;text-align:center;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
-.brand{font-weight:900;letter-spacing:.14em;font-size:13px;color:var(--acc);margin:0 0 18px}
 .logo{display:block;width:64px;height:64px;margin:0 auto 10px;border-radius:16px;box-shadow:0 0 22px rgba(56,189,248,.4)}
+.brand{font-weight:900;letter-spacing:.14em;font-size:13px;color:var(--acc);margin:0 0 18px}
 .ico{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
 .ico svg{width:36px;height:36px}
-.ico[hidden]{display:none}
 .t-red .ico{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.45);color:#f87171}
+.t-green .ico{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.45);color:#34d399}
 .t-blue .ico{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.45);color:#60a5fa}
 .t-amber .ico{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:#fbbf24}
 .t-purple .ico{background:rgba(167,139,250,.15);border-color:rgba(167,139,250,.45);color:#a78bfa}
 h1{font-size:24px;line-height:1.2;margin:0 0 10px;font-weight:900}
-.t-red h1{color:#f87171}.t-blue h1{color:#93c5fd}.t-amber h1{color:#fcd34d}.t-purple h1{color:#c4b5fd}
+.t-red h1{color:#f87171}.t-green h1{color:#6ee7b7}.t-blue h1{color:#93c5fd}.t-amber h1{color:#fcd34d}.t-purple h1{color:#c4b5fd}
 p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
 .small{font-size:12px;color:var(--dim)}
+.clock{font-size:26px;font-weight:900;letter-spacing:.04em;color:#fff;margin:6px 0 12px;font-variant-numeric:tabular-nums}
 .box{margin:14px 0;padding:12px 14px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;text-align:left;font-size:13px}
-.box[hidden]{display:none}
 .box b{color:#f3f4f6}
 .pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .row{display:flex;justify-content:space-between;gap:10px;margin:4px 0}
 .row span:first-child{color:var(--dim)}
-.btn{display:block;width:100%;margin-top:10px;padding:13px 16px;border-radius:12px;border:0;background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;font-weight:800;font-size:14px;text-decoration:none;cursor:pointer}
+.btn{display:block;width:100%;margin-top:10px;padding:13px 16px;border-radius:12px;border:0;background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;font-weight:800;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit}
 .btn:hover{filter:brightness(1.1)}
-.btn:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ghost{background:rgba(255,255,255,.1)}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .link{color:#7dd3fc}
 .sec{display:none}.sec.on{display:block}
-@media (prefers-reduced-motion:no-preference){.card{animation:rise .35s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#050310}
+.bg{position:absolute;inset:0}
+.bg video,.bg img,.bg iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;pointer-events:none}
+.shade{position:absolute;inset:0;background:linear-gradient(rgba(5,3,16,.5),rgba(5,3,16,.78))}
+.panel{position:relative;z-index:2;width:calc(100% - 32px);max-width:460px;max-height:calc(100% - 32px);overflow:auto;text-align:center;padding:26px 22px;background:rgba(12,8,28,.64);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.tools{position:absolute;right:12px;bottom:12px;z-index:3;display:flex;gap:8px}
+.tbtn{padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(12,8,28,.7);color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.hint{position:absolute;left:0;right:0;top:12px;z-index:3;text-align:center;font-size:12px;color:#e5e7eb;pointer-events:none;text-shadow:0 1px 6px #000}
+@media (prefers-reduced-motion:no-preference){.card,.panel{animation:rise .35s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
 <main class="card t-purple" id="card">
   <img class="logo" src="/favicon/apple-touch-icon.png" width="64" height="64" alt="">
   <p class="brand">JB HUB</p>
-  <div class="ico" data-code="shutdown" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v9" stroke-linecap="round"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0" stroke-linecap="round"/></svg></div><div class="ico" data-code="banned" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8" stroke-linecap="round"/></svg></div><div class="ico" data-code="otherdevice" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ico" data-code="removed" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" stroke-linecap="round"/><path d="M17 4l4 4M21 4l-4 4" stroke-linecap="round"/></svg></div><div class="ico" data-code="notice" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg></div>
-
-  <section class="sec" data-code="shutdown">
-    <h1>SERVER SHUTDOWN</h1>
-    <p>JB HUB is temporarily closed by the admin. Please come back a little later.</p>
-    <div class="box" id="sd-box">
-      <div class="row"><span>Status</span><b>Shut down</b></div>
-      <div id="sd-msg-wrap" hidden><b>Message from the admin</b><div class="pre" id="sd-msg"></div></div>
-    </div>
-    <a class="btn go" href="index.html">Try again</a>
-  </section>
+  <div class="ico" data-code="banned" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8" stroke-linecap="round"/></svg></div><div class="ico" data-code="otherdevice" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ico" data-code="removed" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" stroke-linecap="round"/><path d="M17 4l4 4M21 4l-4 4" stroke-linecap="round"/></svg></div><div class="ico" data-code="notice" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg></div>
 
   <section class="sec" data-code="banned">
     <h1>ACCOUNT SUSPENDED</h1>
@@ -92,6 +93,32 @@ p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
     <a class="btn go" href="index.html">Go to JB HUB</a>
   </section>
 </main>
+
+<!-- Server shutdown: full-screen live page (video / audio / image / link / reason / countdown) -->
+<div class="stage" id="sd-stage" hidden>
+  <div class="bg" id="sd-bg"></div>
+  <div class="shade"></div>
+  <div class="panel t-red" id="sd-panel">
+    <img class="logo" src="/favicon/apple-touch-icon.png" width="64" height="64" alt="">
+    <p class="brand">JB HUB</p>
+    <div class="ico" id="sd-icon-off" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v9" stroke-linecap="round"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0" stroke-linecap="round"/></svg></div>
+    <div class="ico" id="sd-icon-on" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1 id="sd-title">SERVER SHUTDOWN</h1>
+    <p id="sd-lead">JB HUB is temporarily closed by the admin. Please come back a little later.</p>
+    <div class="box" id="sd-reason" hidden><b>Message from the admin</b><div class="pre" id="sd-msg"></div></div>
+    <div id="sd-clockrow" hidden><p class="small">Expected back in</p><div class="clock" id="sd-clock"></div></div>
+    <div id="sd-linkrow" hidden>
+      <a class="btn" id="sd-link" target="_blank" rel="noopener noreferrer" href="#"></a>
+      <p class="small" id="sd-linkinfo" hidden></p>
+      <button type="button" class="btn ghost" id="sd-linkstop" hidden>Stay on this page</button>
+    </div>
+    <p class="small" id="sd-status">Checking the server&hellip;</p>
+    <a class="btn go" id="sd-try" href="index.html">Try again</a>
+    <a class="btn go" id="sd-open" href="index.html" hidden>Open JB HUB now</a>
+  </div>
+  <div class="hint" id="sd-hint">Tap anywhere for full screen and sound</div>
+  <div class="tools"><button type="button" class="tbtn" id="sd-snd" hidden>Sound: off</button><button type="button" class="tbtn" id="sd-fs">Full screen</button></div>
+</div>
 <noscript><p>JB HUB needs JavaScript to show this notice. <a href="index.html">Back to JB HUB</a></p></noscript>
 <script>
 (function () {
@@ -122,20 +149,23 @@ p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
   function clean(v, n) { return typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').trim().slice(0, n) : ''; }
   function $(id) { return document.getElementById(id); }
   function show(id) { var e = $(id); if (e) e.hidden = false; }
+  function clearStore() { try { sessionStorage.removeItem(STORE); } catch (e) {} }
 
   var d = readDetails();
+  var gos = document.querySelectorAll('.go');
+  for (var k = 0; k < gos.length; k++) gos[k].addEventListener('click', clearStore);
+
+  // ===================== SERVER SHUTDOWN: full-screen live page =====================
+  if (code === 'shutdown') { shutdownPage(d); return; }
+
   var secs = document.querySelectorAll('.sec');
   for (var i = 0; i < secs.length; i++) secs[i].classList.toggle('on', secs[i].getAttribute('data-code') === code);
-  var theme = { shutdown: 't-red', banned: 't-red', otherdevice: 't-blue', removed: 't-amber', notice: 't-purple' }[code];
+  var theme = { banned: 't-red', otherdevice: 't-blue', removed: 't-amber', notice: 't-purple' }[code];
   $('card').className = 'card ' + theme;
-  var icons = document.querySelectorAll('.ico');
+  var icons = document.querySelectorAll('.card .ico');
   for (var j = 0; j < icons.length; j++) icons[j].hidden = icons[j].getAttribute('data-code') !== code;
-  document.title = { shutdown: 'Server shutdown', banned: 'Account suspended', otherdevice: 'Logged out for safety', removed: 'Account not found', notice: 'Notice' }[code] + ' \u2013 JB HUB';
+  document.title = { banned: 'Account suspended', otherdevice: 'Logged out for safety', removed: 'Account not found', notice: 'Notice' }[code] + ' \u2013 JB HUB';
 
-  if (code === 'shutdown' && d) {
-    var msg = clean(d.msg, 500);
-    if (msg) { $('sd-msg').textContent = msg; show('sd-msg-wrap'); }
-  }
   if (code === 'banned' && d && d.ban && typeof d.ban === 'object') {
     var b = d.ban, reason = clean(b.reason, 300), until = Number(b.unbanAt);
     var perm = b.type === 'permanent' || !(isFinite(until) && until > 0);
@@ -155,8 +185,206 @@ p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
     }
     show('bn-box');
   }
-  var gos = document.querySelectorAll('.go');
-  for (var k = 0; k < gos.length; k++) gos[k].addEventListener('click', function () { try { sessionStorage.removeItem(STORE); } catch (e) {} });
+
+  function shutdownPage(flash) {
+    // public project settings (same values the JB HUB pages use; these keys are public by design)
+    var FB = { apiKey: 'AIzaSyDz9tvaSzzsp0mMUY0-oIaBR0hSPObPDdQ', authDomain: 'jb-hub-93d7a.firebaseapp.com', databaseURL: 'https://jb-hub-93d7a-default-rtdb.firebaseio.com', projectId: 'jb-hub-93d7a', appId: '1:110994910947:web:264def00932f82407b9fd6' };
+    var APP_CHECK_KEY = '6LdQb_MtAAAAAOa8xgHezQVX1NEZ5HdaoiPYAQ2t';
+    var sd = { off: 0, over: false, sound: false, mediaKey: null, video: null, audio: null, yt: null, img: null, clock: null, linkT: null, linkKey: null, endT: null, goT: null, ref: null };
+
+    $('card').hidden = true; $('sd-stage').hidden = false;
+    document.body.classList.add('sdmode');
+    document.title = 'Server shutdown \u2013 JB HUB';
+
+    // ---- safe helpers: only plain https links are ever used ----
+    function httpsUrl(v) {
+      if (typeof v !== 'string') return '';
+      v = v.trim(); if (!v || v.length > 500) return '';
+      try { var u = new URL(v); if (u.protocol !== 'https:' || u.username || u.password) return ''; return u.href; } catch (e) { return ''; }
+    }
+    function ytId(href) {
+      try {
+        var u = new URL(href), h = u.hostname.replace(/^www\./, ''), id = '';
+        if (h === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+        else if (h === 'youtube.com' || h === 'm.youtube.com' || h === 'youtube-nocookie.com') {
+          if (u.pathname === '/watch') id = u.searchParams.get('v') || '';
+          else { var m = u.pathname.match(/^\/(?:embed|shorts|live)\/([^\/]+)/); if (m) id = m[1]; }
+        }
+        return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+      } catch (e) { return ''; }
+    }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function serverNow() { return Date.now() + sd.off; }
+
+    // ---- full screen: browsers only allow it after a tap/key, so we try at once and again on the first touch ----
+    function inFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+    function goFs() {
+      var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (f && !inFs()) { try { var p = f.call(el); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    }
+    function leaveFs() {
+      try { var f = document.exitFullscreen || document.webkitExitFullscreen; if (f && inFs()) { var p = f.call(document); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+    }
+    function syncFsUi() { $('sd-hint').hidden = inFs() || sd.over; $('sd-fs').textContent = inFs() ? 'Exit full screen' : 'Full screen'; }
+    document.addEventListener('fullscreenchange', syncFsUi);
+    document.addEventListener('webkitfullscreenchange', syncFsUi);
+    goFs(); syncFsUi();
+
+    // ---- sound ----
+    function ytCmd(fn) { try { if (sd.yt && sd.yt.contentWindow) sd.yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: [] }), 'https://www.youtube-nocookie.com'); } catch (e) {} }
+    function applySound() {
+      if (sd.video) sd.video.muted = !sd.sound;
+      if (sd.audio) { if (sd.sound) { var p = sd.audio.play(); if (p && p.catch) p.catch(function () {}); } else sd.audio.pause(); }
+      ytCmd(sd.sound ? 'unMute' : 'mute');
+      $('sd-snd').textContent = sd.sound ? 'Sound: on' : 'Sound: off';
+    }
+    function onGesture() {
+      if (sd.over) return;
+      goFs();
+      if (!sd.gestured) { sd.gestured = true; sd.sound = true; applySound(); }
+    }
+    ['pointerdown', 'keydown', 'touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, onGesture, true); });
+    $('sd-fs').addEventListener('click', function (e) { e.stopPropagation(); if (inFs()) leaveFs(); else goFs(); });
+    $('sd-snd').addEventListener('click', function (e) { e.stopPropagation(); sd.gestured = true; sd.sound = !sd.sound; applySound(); });
+
+    // ---- media (video / YouTube / image + audio) ----
+    function stopMedia() {
+      try { if (sd.video) { sd.video.pause(); sd.video.removeAttribute('src'); sd.video.load(); sd.video.remove(); } } catch (e) {}
+      try { if (sd.audio) { sd.audio.pause(); sd.audio.removeAttribute('src'); sd.audio.load(); } } catch (e) {}
+      try { if (sd.yt) sd.yt.remove(); } catch (e) {}
+      try { if (sd.img) sd.img.remove(); } catch (e) {}
+      sd.video = sd.audio = sd.yt = sd.img = null;
+      $('sd-bg').textContent = '';
+    }
+    function applyMedia(c) {
+      var v = httpsUrl(c.videoUrl), a = httpsUrl(c.audioUrl), im = httpsUrl(c.imageUrl);
+      var key = [v, a, im].join('|');
+      if (key === sd.mediaKey) return;
+      sd.mediaKey = key; stopMedia();
+      var bg = $('sd-bg');
+      var showImage = function () { if (!im || sd.img) return; var img = document.createElement('img'); img.alt = ''; img.src = im; bg.appendChild(img); sd.img = img; };
+      if (v) {
+        var id = ytId(v);
+        if (id) {
+          var f = document.createElement('iframe');
+          f.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
+          f.setAttribute('referrerpolicy', 'no-referrer');
+          f.setAttribute('title', 'Video');
+          f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&loop=1&playlist=' + id + '&controls=0&modestbranding=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+          f.addEventListener('load', function () { if (sd.sound) applySound(); });
+          bg.appendChild(f); sd.yt = f;
+        } else {
+          var vid = document.createElement('video');
+          vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
+          vid.setAttribute('playsinline', ''); vid.setAttribute('preload', 'auto');
+          vid.addEventListener('error', function () { try { vid.remove(); } catch (e) {} if (sd.video === vid) sd.video = null; showImage(); });
+          vid.src = v; bg.appendChild(vid); sd.video = vid;
+          try { var p = vid.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        }
+      } else showImage();
+      if (a) { var au = new Audio(); au.loop = true; au.preload = 'auto'; au.src = a; sd.audio = au; }
+      $('sd-snd').hidden = !(v || a);
+      if (sd.sound) applySound(); else $('sd-snd').textContent = 'Sound: off';
+    }
+
+    // ---- paint the live settings ----
+    function setText(id, t) { var e = $(id); if (e) e.textContent = t; }
+    function fmt(ms) {
+      var s = Math.max(0, Math.floor(ms / 1000)), dd = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+      return (dd ? dd + 'd ' : '') + pad(hh) + ':' + pad(mm) + ':' + pad(ss);
+    }
+    function paint(c) {
+      var msg = clean(c.message, 500);
+      if (msg) { setText('sd-msg', msg); show('sd-reason'); } else $('sd-reason').hidden = true;
+      applyMedia(c);
+      // expected return time
+      if (sd.clock) { clearInterval(sd.clock); sd.clock = null; } if (sd.endT) { clearTimeout(sd.endT); sd.endT = null; }
+      var ends = Number(c.endsAt);
+      if (isFinite(ends) && ends > 0) {
+        var tick = function () { var left = ends - serverNow(); if (left <= 0) { backOnline(); return; } setText('sd-clock', fmt(left)); };
+        $('sd-clockrow').hidden = false; tick(); sd.clock = setInterval(tick, 1000);
+      } else $('sd-clockrow').hidden = true;
+      // optional link (button, and optionally opened by itself after a countdown)
+      var link = httpsUrl(c.linkUrl), after = Math.max(0, Math.min(600, Math.floor(Number(c.linkAfter) || 0))), label = clean(c.linkLabel, 40) || 'Open link';
+      var lkey = link + '|' + after + '|' + label;
+      if (lkey !== sd.linkKey) {
+        sd.linkKey = lkey; if (sd.linkT) { clearInterval(sd.linkT); sd.linkT = null; }
+        if (link) {
+          var a = $('sd-link'); a.href = link; a.textContent = label; $('sd-linkrow').hidden = false;
+          $('sd-linkinfo').hidden = true; $('sd-linkstop').hidden = true;
+          if (after > 0) {
+            var left = after; $('sd-linkinfo').hidden = false; $('sd-linkstop').hidden = false;
+            var upd = function () { setText('sd-linkinfo', 'Opening this link in ' + left + 's\u2026'); };
+            upd();
+            sd.linkT = setInterval(function () {
+              left--; if (left <= 0) { clearInterval(sd.linkT); sd.linkT = null; if (!sd.over) location.href = link; return; } upd();
+            }, 1000);
+          }
+        } else $('sd-linkrow').hidden = true;
+      }
+      setText('sd-status', 'This page checks the server by itself. When JB HUB is back, you will be taken in automatically.');
+    }
+
+    // ---- the server is back: stop everything and go in ----
+    function backOnline() {
+      if (sd.over) return;
+      sd.over = true;
+      stopMedia();
+      if (sd.clock) clearInterval(sd.clock); if (sd.linkT) clearInterval(sd.linkT); if (sd.endT) clearTimeout(sd.endT);
+      try { if (sd.ref) sd.ref.off(); } catch (e) {}
+      leaveFs(); syncFsUi();
+      ['sd-reason', 'sd-clockrow', 'sd-linkrow', 'sd-snd', 'sd-fs', 'sd-hint', 'sd-try'].forEach(function (id) { var e = $(id); if (e) e.hidden = true; });
+      $('sd-panel').className = 'panel t-green';
+      $('sd-icon-off').hidden = true; $('sd-icon-on').hidden = false;
+      setText('sd-title', 'SERVER IS BACK ONLINE');
+      show('sd-open');
+      clearStore();
+      var left = 5;
+      var upd = function () { setText('sd-lead', 'JB HUB is open again. Taking you in in ' + left + ' second' + (left === 1 ? '' : 's') + '\u2026'); setText('sd-status', ''); };
+      upd();
+      sd.goT = setInterval(function () { left--; if (left <= 0) { clearInterval(sd.goT); location.replace('index.html'); return; } upd(); }, 1000);
+    }
+    $('sd-linkstop').addEventListener('click', function (e) { e.stopPropagation(); if (sd.linkT) { clearInterval(sd.linkT); sd.linkT = null; } setText('sd-linkinfo', 'Automatic opening cancelled.'); $('sd-linkstop').hidden = true; });
+
+    // text from the moment of the redirect shows at once while the live settings load
+    if (flash) { var m0 = clean(flash.msg, 500); if (m0) { setText('sd-msg', m0); show('sd-reason'); } }
+
+    // ---- live connection to the shutdown setting ----
+    function loadScript(src) {
+      return new Promise(function (res, rej) {
+        var s = document.createElement('script'); s.src = src; s.async = false; s.onload = res; s.onerror = function () { rej(new Error('load')); };
+        document.head.appendChild(s);
+      });
+    }
+    function failed() {
+      if (sd.over) return;
+      setText('sd-status', 'Could not check the server right now. Trying again\u2026');
+      var n = 0; try { n = Number(sessionStorage.getItem('jb_status_retry')) || 0; sessionStorage.setItem('jb_status_retry', String(n + 1)); } catch (e) {}
+      if (n < 8) setTimeout(function () { location.reload(); }, 20000);
+    }
+    function onCfg(snap) {
+      var c = snap.val();
+      if (!c || typeof c !== 'object') c = {};
+      var ends = Number(c.endsAt);
+      var active = c.enabled === true && !(isFinite(ends) && ends > 0 && serverNow() >= ends);
+      if (!active) { backOnline(); return; }
+      try { sessionStorage.removeItem('jb_status_retry'); } catch (e) {}
+      paint(c);
+    }
+    var base = 'https://www.gstatic.com/firebasejs/9.22.1/';
+    loadScript(base + 'firebase-app-compat.js')
+      .then(function () { return loadScript(base + 'firebase-database-compat.js'); })
+      .then(function () { return loadScript(base + 'firebase-app-check-compat.js').catch(function () {}); })
+      .then(function () {
+        firebase.initializeApp(FB);
+        try { if (firebase.appCheck && firebase.appCheck.ReCaptchaEnterpriseProvider) firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_KEY), true); } catch (e) {}
+        var db = firebase.database();
+        db.ref('.info/serverTimeOffset').on('value', function (s) { sd.off = Number(s.val()) || 0; });
+        sd.ref = db.ref('settings/shutdown');
+        sd.ref.on('value', onCfg, failed);
+      })
+      .catch(failed);
+  }
 })();
 </script>
 </body>

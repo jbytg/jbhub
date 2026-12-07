@@ -241,7 +241,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261205c"></script>
+    <script src="app.js?v=20261205e"></script>
     <script>
 
         let notesData = [];
@@ -282,7 +282,7 @@
         }
         // while deleting: no keyboard actions, and the browser warns before leaving the page
         document.addEventListener('keydown', function (e) { if (accountDeleting) { e.preventDefault(); e.stopPropagation(); } }, true);
-        window.addEventListener('beforeunload', function (e) { if (accountDeleting) { e.preventDefault(); e.returnValue = ''; } });
+        window.addEventListener('beforeunload', function (e) { if (accountDeleting && !jbLeavingForced) { e.preventDefault(); e.returnValue = ''; } });
         let presenceRef = null;
         // ===== Online status =====
         // Every logged-in DEVICE writes its own entry  presence/<username>/<sessionId>  (the server removes it when that device
@@ -323,22 +323,18 @@
 
         // Runs when the logged-in account's record disappears (deleted by admin,
         // renamed by admin, etc.): log out WITHOUT writing anything back to Firebase.
-        async function forceLogoutAccountRemoved() {
+        function forceLogoutAccountRemoved() {
             const usernameKey = sessionListenerUsernameKey;
             detachSessionListener();
             detachMyBanListener();
-            mySessionId = null;
-            if (usernameKey) {
-                await endMyPresence(); db.ref('presence/' + usernameKey).remove().catch(() => {}); // account is gone: no presence either
-            }
-            if (presenceRef) {
-                db.ref('.info/connected').off('value', presenceRef);
-                presenceRef = null;
-            }
-            currentUser = null;
-            humanTestPassed = false;
-            try { db.ref('globalChat').off(); detachLeaderboardListeners(); } catch (e) {}
-            fadeOutAndHide(document.getElementById('dashboard-view'), () => jbGoToLogin({ type: 'removed' }));
+            jbForcedLeave({ type: 'removed' }, async () => {
+                mySessionId = null;
+                if (usernameKey) { await endMyPresence(); db.ref('presence/' + usernameKey).remove().catch(() => {}); } // account is gone: no presence either
+                if (presenceRef) { db.ref('.info/connected').off('value', presenceRef); presenceRef = null; }
+                currentUser = null;
+                humanTestPassed = false;
+                try { db.ref('globalChat').off(); detachLeaderboardListeners(); } catch (e) {}
+            });
         }
 
         // Detaches the realtime listener that watches the logged-in user's
@@ -377,24 +373,36 @@
 
         // Logs an active session out and shows the ban screen, used when an
         // admin bans a user who is currently in the dashboard.
-        async function forceLogoutBanned(ban) {
+        // One safe way to throw a logged-in person out to the notice page (ban / logged in elsewhere / account removed).
+        // The clean-up (marking offline, signing out) may take a moment or fail on a bad connection, so the move itself
+        // is guaranteed: it happens when the clean-up and the short fade finish, and at the latest after 3.5 seconds.
+        let jbForcedLeaving = false;
+        function jbForcedLeave(flash, cleanup) {
+            if (jbForcedLeaving) return;
+            jbForcedLeaving = true;
+            let moved = false;
+            const go = () => { if (moved) return; moved = true; jbGoToLogin(flash); };
+            setTimeout(go, 3500);
+            Promise.resolve().then(cleanup).catch(() => {}).then(() => {
+                try { fadeOutAndHide(document.getElementById('dashboard-view'), go); } catch (e) { go(); }
+            });
+        }
+
+        function forceLogoutBanned(ban) {
             const usernameKey = myBanListenerUsernameKey;
+            const b = ban || {};
+            // only what the notice page shows is passed on
+            const info = { isBanned: true, type: b.type === 'temporary' ? 'temporary' : 'permanent', reason: String(b.reason || '').slice(0, 300), unbanAt: Number(b.unbanAt) || 0 };
             detachMyBanListener();
             detachSessionListener();
-            mySessionId = null;
-
-            if (usernameKey) {
-                await safeSetOffline(usernameKey);
-            }
-            if (presenceRef) {
-                db.ref('.info/connected').off('value', presenceRef);
-                presenceRef = null;
-            }
-
-            currentUser = null;
-            try { await auth.signOut(); } catch (e) {}
-            humanTestPassed = false;
-            fadeOutAndHide(document.getElementById('dashboard-view'), () => jbGoToLogin({ type: 'ban', ban: ban }));
+            jbForcedLeave({ type: 'ban', ban: info }, async () => {
+                mySessionId = null;
+                if (usernameKey) await safeSetOffline(usernameKey);
+                if (presenceRef) { db.ref('.info/connected').off('value', presenceRef); presenceRef = null; }
+                currentUser = null;
+                try { await auth.signOut(); } catch (e) {}
+                humanTestPassed = false;
+            });
         }
         let sessionListenerUsernameKey = null;
         let sessionListenerHandler = null;
@@ -444,23 +452,17 @@
             });
         }
 
-        async function forceLogoutOtherDevice() {
+        function forceLogoutOtherDevice() {
             const usernameKey = sessionListenerUsernameKey;
             detachSessionListener();
             detachMyBanListener();
-            mySessionId = null;
-
-            if (usernameKey) {
-                await safeSetOffline(usernameKey);
-            }
-            if (presenceRef) {
-                db.ref('.info/connected').off('value', presenceRef);
-                presenceRef = null;
-            }
-
-            currentUser = null;
-            humanTestPassed = false;
-            fadeOutAndHide(document.getElementById('dashboard-view'), () => jbGoToLogin({ type: 'otherdevice' }));
+            jbForcedLeave({ type: 'otherdevice' }, async () => {
+                mySessionId = null;
+                if (usernameKey) await safeSetOffline(usernameKey);
+                if (presenceRef) { db.ref('.info/connected').off('value', presenceRef); presenceRef = null; }
+                currentUser = null;
+                humanTestPassed = false;
+            });
         }
         let adminNoticeDraft = { text: '', seconds: 30 };
 
@@ -629,12 +631,12 @@
             if (shutdownRedirected) return;
             shutdownRedirected = true;
             const cfg = globalSettings.shutdown || {};
-            jbGoToLogin({ type: 'shutdown', msg: String(cfg.message || '').slice(0, 500) });
+            jbGoToLogin({ type: 'shutdown', msg: String(cfg.message || '').slice(0, 500) });   // the notice page then follows the live setting itself
         }
         // Runs on every live settings update, so a member who is already online is sent away the moment shutdown is switched on.
         function syncShutdownLockdown() {
             if (!currentUser) return;
-            if (globalSettings.shutdown && globalSettings.shutdown.enabled && !currentUser.isAdmin) jbShutdownRedirect();
+            if (jbShutdownActive(globalSettings.shutdown) && !currentUser.isAdmin) jbShutdownRedirect();
         }
 
         // the realtime listeners are started once per login (also guards against enterDashboard being used on its own)
@@ -4882,22 +4884,33 @@
                         <div class="p-3 bg-white/5 rounded-xl border border-white/10 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                             <div class="flex items-center space-x-2">
                                 <p class="font-bold text-sm text-red-200">Server Status</p>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${globalSettings.shutdown.enabled ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}">
-                                    ${globalSettings.shutdown.enabled ? 'SHUT DOWN' : 'ONLINE'}
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${jbShutdownActive(globalSettings.shutdown) ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}">
+                                    ${jbShutdownActive(globalSettings.shutdown) ? 'SHUT DOWN' : 'ONLINE'}
                                 </span>
                             </div>
                             <div class="shrink-0">
-                                ${globalSettings.shutdown.enabled
+                                ${jbShutdownActive(globalSettings.shutdown)
                                     ? `<button onclick="adminToggleShutdown(false)" class="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-xs rounded-lg transition font-medium">Bring Server Back Online</button>`
                                     : `<button onclick="adminToggleShutdown(true)" class="px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs rounded-lg transition font-medium">Shut Down Server</button>`
                                 }
                             </div>
                         </div>
-                        <p class="text-xs text-gray-400">When shut down, every regular user is instantly sent to the notice page (status.html), which shows the message below. Admin accounts always bypass it.</p>
-                        <div id="admin-shutdown-message-field">
-                            <label class="text-xs text-gray-400 mb-1 block">Shutdown Message (shown as plain text, max 500 characters)</label>
-                            <textarea id="admin-shutdown-message" maxlength="500" autocomplete="off" spellcheck="false" class="w-full p-2.5 bg-white/5 border border-white/10 rounded-xl text-sm h-20 resize-none">${escapeHtml(globalSettings.shutdown.message || '')}</textarea>
+                        <p class="text-xs text-gray-400">When shut down, every regular user (online or logging in) is sent straight to a <strong>full-screen notice page</strong> with no browser warning. It follows this setting live: when you bring the server back, it stops the video and audio, tells them <strong>"Server is back online"</strong> and takes them in by itself. Admin accounts are never affected.</p>
+                        ${(() => { const sd = globalSettings.shutdown || {}; const f = v => escapeHtml(String(v == null ? '' : v)); const inp = 'w-full p-2.5 bg-white/5 border border-white/10 rounded-xl text-sm outline-none focus:border-red-400'; return `
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">Reason / message (plain text, max 500 characters)</label>
+                            <textarea id="admin-shutdown-message" maxlength="500" autocomplete="off" spellcheck="false" class="${inp} h-20 resize-none">${f(sd.message)}</textarea>
                         </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div><label class="text-xs text-gray-400 mb-1 block">Video link (https .mp4 / .webm, or a YouTube link)</label><input id="admin-shutdown-video" type="url" maxlength="500" autocomplete="off" placeholder="https://..." value="${f(sd.videoUrl)}" class="${inp}"></div>
+                            <div><label class="text-xs text-gray-400 mb-1 block">Audio link (https .mp3 / .ogg)</label><input id="admin-shutdown-audio" type="url" maxlength="500" autocomplete="off" placeholder="https://..." value="${f(sd.audioUrl)}" class="${inp}"></div>
+                            <div><label class="text-xs text-gray-400 mb-1 block">Background image link (used when there is no video)</label><input id="admin-shutdown-image" type="url" maxlength="500" autocomplete="off" placeholder="https://..." value="${f(sd.imageUrl)}" class="${inp}"></div>
+                            <div><label class="text-xs text-gray-400 mb-1 block">Auto-end after (minutes, 0 = I will bring it back myself)</label><input id="admin-shutdown-minutes" type="number" min="0" max="10080" value="${f(sd.autoMinutes || 0)}" class="${inp}"></div>
+                            <div><label class="text-xs text-gray-400 mb-1 block">Button link (https)</label><input id="admin-shutdown-link" type="url" maxlength="500" autocomplete="off" placeholder="https://..." value="${f(sd.linkUrl)}" class="${inp}"></div>
+                            <div><label class="text-xs text-gray-400 mb-1 block">Button text</label><input id="admin-shutdown-linklabel" type="text" maxlength="40" autocomplete="off" placeholder="Open link" value="${f(sd.linkLabel)}" class="${inp}"></div>
+                            <div><label class="text-xs text-gray-400 mb-1 block">Open the link by itself after (seconds, 0 = button only)</label><input id="admin-shutdown-linkafter" type="number" min="0" max="600" value="${f(sd.linkAfter || 0)}" class="${inp}"></div>
+                        </div>
+                        ${jbShutdownActive(sd) && Number(sd.endsAt) > 0 ? `<p class="text-xs text-amber-300">Scheduled to end by itself at ${escapeHtml(new Date(Number(sd.endsAt)).toLocaleString())}.</p>` : ''}`; })()}
                         <button onclick="adminSaveShutdownConfig()" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 rounded-xl font-bold text-sm transition">Save Shutdown Settings</button>
                     </div>
 
@@ -5249,34 +5262,57 @@
             });
         }
 
+        // reads and checks the shutdown form; returns null (after showing why) when something is wrong
+        function readShutdownForm() {
+            const val = id => String((document.getElementById(id) || {}).value || '').trim();
+            const url = (id, label) => {
+                const v = val(id); if (!v) return '';
+                try { const u = new URL(v); if (u.protocol !== 'https:' || u.username || u.password || v.length > 500) throw new Error('bad'); return u.href; }
+                catch (e) { showToast(label + ' must be a full https:// link (max 500 characters)', 'error'); return null; }
+            };
+            const out = { message: val('admin-shutdown-message').slice(0, 500), linkLabel: val('admin-shutdown-linklabel').slice(0, 40) };
+            for (const [k, id, label] of [['videoUrl', 'admin-shutdown-video', 'The video link'], ['audioUrl', 'admin-shutdown-audio', 'The audio link'], ['imageUrl', 'admin-shutdown-image', 'The image link'], ['linkUrl', 'admin-shutdown-link', 'The button link']]) {
+                const r = url(id, label); if (r === null) return null; out[k] = r;
+            }
+            const num = (id, min, max) => Math.min(max, Math.max(min, Math.floor(Number(val(id)) || 0)));
+            out.linkAfter = num('admin-shutdown-linkafter', 0, 600);
+            out.autoMinutes = num('admin-shutdown-minutes', 0, 10080);
+            return out;
+        }
+
         window.adminToggleShutdown = function(enable) {
+            if (!currentUser || !currentUser.isAdmin) { showToast('Admin privileges required', 'error'); return; }
             if (enable) {
-                openModal("Shut Down The Entire Server?", "Every regular user will be instantly sent to the notice page with your shutdown message. Admin accounts are unaffected and you can bring it back online anytime.", "", async () => {
+                const form = readShutdownForm();
+                if (!form) return;
+                openModal("Shut Down The Entire Server?", "Every regular user (online or logging in) is sent to the full-screen notice page right away, with no browser warning. Admin accounts are unaffected and you can bring it back online anytime." + (form.autoMinutes > 0 ? " It will end by itself in " + form.autoMinutes + " minute" + (form.autoMinutes === 1 ? "" : "s") + "." : ""), "", async () => {
                     if (!navigator.onLine) { showToast("No Internet", "error"); return; }
                     if (!isFirebaseConnected) { showToast("Cant connect to server", "error"); return; }
-
-                    await db.ref('settings/shutdown').update({ enabled: true });
-                    showToast("Server is now shut down for all regular users");
+                    const upd = Object.assign({}, form, { enabled: true, endsAt: form.autoMinutes > 0 ? serverNow() + form.autoMinutes * 60000 : null, updatedAt: firebase.database.ServerValue.TIMESTAMP });
+                    try { await db.ref('settings/shutdown').update(upd); showToast("Server is now shut down for all regular users"); }
+                    catch (e) { showToast("Could not save. Have the new database rules been published?", "error"); }
                 });
             } else {
-                openModal("Bring Server Back Online?", "Regular users will regain full access immediately.", "", async () => {
+                openModal("Bring Server Back Online?", "Regular users on the notice page are told the server is back, their video and audio stop, and they are taken in automatically.", "", async () => {
                     if (!navigator.onLine) { showToast("No Internet", "error"); return; }
                     if (!isFirebaseConnected) { showToast("Cant connect to server", "error"); return; }
-
-                    await db.ref('settings/shutdown').update({ enabled: false });
-                    showToast("Server is back online");
+                    try { await db.ref('settings/shutdown').update({ enabled: false, endsAt: null, updatedAt: firebase.database.ServerValue.TIMESTAMP }); showToast("Server is back online"); }
+                    catch (e) { showToast("Could not save", "error"); }
                 });
             }
         }
 
         window.adminSaveShutdownConfig = async function() {
+            if (!currentUser || !currentUser.isAdmin) { showToast('Admin privileges required', 'error'); return; }
             if (!navigator.onLine) { showToast("No Internet", "error"); return; }
             if (!isFirebaseConnected) { showToast("Cant connect to server", "error"); return; }
-            const message = document.getElementById('admin-shutdown-message').value.trim().slice(0, 500);
-            const shutdownUpdate = { message };
-            globalSettings.shutdown = { ...(globalSettings.shutdown || {}), ...shutdownUpdate };
-            await db.ref('settings/shutdown').update(shutdownUpdate);
-            showToast("Shutdown message saved");
+            const form = readShutdownForm();
+            if (!form) return;
+            const upd = Object.assign({}, form, { updatedAt: firebase.database.ServerValue.TIMESTAMP });
+            // while the server is shut down, saving also restarts the auto-end timer from now
+            if (globalSettings.shutdown && globalSettings.shutdown.enabled === true) upd.endsAt = form.autoMinutes > 0 ? serverNow() + form.autoMinutes * 60000 : null;
+            try { await db.ref('settings/shutdown').update(upd); showToast("Shutdown settings saved"); }
+            catch (e) { showToast("Could not save. Have the new database rules been published?", "error"); }
         }
 
         window.adminEditUserPrompt = function(usernameKey) {
@@ -6387,7 +6423,7 @@
                 setupPresence(ticket.k);
                 setupBanWatcher(ticket.k);
                 setupSessionWatcher(ticket.k);
-                if (globalSettings.shutdown && globalSettings.shutdown.enabled && !currentUser.isAdmin) {
+                if (jbShutdownActive(globalSettings.shutdown) && !currentUser.isAdmin) {
                     jbShutdownRedirect();
                     return;
                 }
