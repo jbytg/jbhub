@@ -2,7 +2,7 @@
    Nothing here touches your data or the Firebase connection; every part is optional and fails silently.
      1. "You are offline / back online" banner
      2. "Install app" button (Android / desktop) and an Add-to-Home-Screen hint (iPhone / iPad)
-     3. Caps Lock warning on password boxes
+     3. Caps Lock warning on the dashboard's password boxes (the login page has its own)
      4. Keyboard shortcuts on the dashboard (press ? for the list)
      5. Reading progress bar + back-to-top button on the About page
    Loaded with:  <script src="jb-extras.js"></script>                                                          */
@@ -105,10 +105,13 @@
     var r = t.getBoundingClientRect();
     caps.style.left = Math.max(8, r.left) + 'px'; caps.style.top = (r.bottom + 6) + 'px'; caps.style.display = 'block';
   }
-  doc.addEventListener('keydown', capsCheck, true);
-  doc.addEventListener('keyup', capsCheck, true);
-  doc.addEventListener('focusout', capsHide, true);
-  window.addEventListener('scroll', capsHide, true);
+  // The login page already has its own Caps Lock hint, so this one runs only on the dashboard: never two warnings at once.
+  if (/dashboard/i.test(location.pathname)) {
+    doc.addEventListener('keydown', capsCheck, true);
+    doc.addEventListener('keyup', capsCheck, true);
+    doc.addEventListener('focusout', capsHide, true);
+    window.addEventListener('scroll', capsHide, true);
+  }
 
   // ---------- 4. keyboard shortcuts (dashboard only) ----------
   var KEYS = [['n', 'notes', 'Notes'], ['c', 'chat', 'Global Chat'], ['a', 'arcade', 'Cyber Arcade'], ['b', 'bugs', 'Bug & Suggest'], ['l', 'leaderboard', 'Leaderboard'], ['t', 'tools', 'Tools'], ['r', 'rules', 'Admin Message'], ['u', 'account', 'Account'], ['i', 'about', 'About Us']];

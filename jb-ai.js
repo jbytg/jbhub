@@ -918,7 +918,7 @@
       title: 'Caps Lock warning',
       keys: ['caps lock', 'capslock', 'caps lock warning', 'password capital letters', 'password case', 'uppercase password', 'orange warning password', 'password case sensitive', 'capital letters in password'],
       answer:
-        'Passwords are **case-sensitive** (**A** is not **a**). If **Caps Lock** is on while you type a password, a small orange **"Caps Lock is on"** note appears under the box so you do not get "wrong password" by mistake. Turn Caps Lock off and try again.'
+        'Passwords are **case-sensitive** (**A** is not **a**). If **Caps Lock** is on while you type, a **Caps Lock warning** appears (one warning only) so you do not get "wrong password" by mistake. Turn Caps Lock off and try again.'
     },
     {
       id: 'report_security',
@@ -933,6 +933,14 @@
       keys: ['404', 'page not found', 'page does not exist', 'not found page', 'error 404', 'broken link', 'link not working', 'old link', 'this page does not exist'],
       answer:
         'The **404 "This page does not exist"** page means the link is old or mistyped – nothing is wrong with your account. Use **Go to JB HUB** on that page, or open **' + SITE.url + '** directly.'
+    },
+
+    {
+      id: 'main_site',
+      title: 'Main site (jbnet)',
+      keys: ['main site', 'main website', 'jbnet', 'jb net', 'jbnet.dpdns.org', 'parent site', 'home site', 'other website', 'main page', 'owner website', 'johan biju website', 'official main site'],
+      answer:
+        'JB HUB lives at **' + SITE.url + '**. The **main site** is at **https://jbnet.dpdns.org/** – you will find a link to it at the bottom of the login page and the About page.'
     },
 
   ];
