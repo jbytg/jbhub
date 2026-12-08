@@ -116,16 +116,16 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseappcheck.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://www.google.com" crossorigin>
-    <script src="tailwind.js?v=20261205c"></script>
+    <script src="tailwind.js?v=202612082"></script>
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-check-compat.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261205c">
+    <link rel="stylesheet" href="style.css?v=202612082">
 </head>
 <body class="flex flex-col items-center justify-center p-3 sm:p-6 min-h-screen">
-<noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB – free cloud notes and arcade</h1><p>JB HUB is a free, ad-free web app with private cloud notes, 11 browser games (Cyber Snake, Memory Match, Flappy Bird, Breakout, 2048, Glitch Hunter, Neon Dodger, Space Invaders, Cyber Runner, Stack Tower, Neon Racer), global chat and leaderboards, plus JB TV with 10,000+ channels.</p><p>JB HUB needs JavaScript to run. <a href="/about_us.html" style="color:#7dd3fc">Read more about JB HUB</a>.</p></div></noscript>
+<noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#e5e7eb;background:#0b0818;border-radius:12px"><h1>JB HUB – free cloud notes and arcade</h1><p>JB HUB is a free, ad-free web app with private cloud notes, 11 browser games (Cyber Snake, Memory Match, Flappy Bird, Breakout, 2048, Glitch Hunter, Neon Dodger, Space Invaders, Cyber Runner, Stack Tower, Neon Racer), global chat and leaderboards, plus JB TV with 10,000+ channels.</p><p>JB HUB needs JavaScript to run. <a href="/about_us" style="color:#7dd3fc">Read more about JB HUB</a>.</p></div></noscript>
     <script>
         // Opening or refreshing this page always shows the startup screen. It is skipped only right after logging out from the dashboard in this same tab (checks still run silently; see app.js)
         try { var _jt = Number(sessionStorage.getItem('jb_startup_ok')); var _fl = JSON.parse(sessionStorage.getItem('jb_flash') || 'null'); if (_jt > 0 && Date.now() - _jt < 1800000 && _fl && _fl.type === 'loggedout') document.documentElement.classList.add('jb-quick'); } catch (e) {}
@@ -507,10 +507,10 @@
     <!-- Visible, crawlable site info + the only normal (non-noscript) link to the About page -->
     <footer id="site-footer" class="w-full max-w-md z-10 text-center text-[11px] text-gray-400 mt-4 mb-2 space-y-1 px-3">
         <p><strong class="text-gray-300">JB HUB</strong> (also written jbhub or JBHUB) &ndash; free, ad-free cloud notes, 11 browser games, global chat, live leaderboards and JB TV.</p>
-        <p><a href="/about_us.html" class="text-sky-400 hover:underline">About JB HUB</a> &middot; <a href="/about_us.html" class="text-sky-400 hover:underline">All games &amp; features</a></p>
+        <p><a href="/about_us" class="text-sky-400 hover:underline">About JB HUB</a> &middot; <a href="/about_us" class="text-sky-400 hover:underline">All games &amp; features</a></p>
     </footer>
 
-    <script src="app.js?v=20261205e"></script>
+    <script src="app.js?v=202612082"></script>
     <script>
 
         let signupCaptchaCode = '';
@@ -1884,6 +1884,7 @@
         })();
     </script>
     <!-- JB AI assistant (separate file) -->
-    <script src="jb-ai.js?v=20261205d"></script>
+    <script src="jb-ai.js?v=202612082"></script>
+    <script src="jb-extras.js?v=202612082" defer></script>
 </body>
 </html>

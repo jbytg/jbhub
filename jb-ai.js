@@ -711,12 +711,6 @@
         'If it feels slow, try the options in **Settings**.'
     },
     {
-      id: 'app_install',
-      title: 'Is there an app?',
-      keys: ['app', 'apk', 'install', 'download', 'play store', 'app store', 'ios app', 'android app', 'add to home screen', 'download app', 'is there an app', 'pwa', 'shortcut'],
-      answer: 'I do not know of a separate JB HUB app – you simply open the website: **' + SITE.url + '**. On a phone you can use your browser menu and choose **Add to Home Screen** to get a shortcut.'
-    },
-    {
       id: 'offline_use',
       title: 'Using JB HUB offline',
       keys: ['play offline', 'without internet', 'offline mode', 'use offline', 'work offline', 'no wifi', 'without wifi', 'no data'],
@@ -753,13 +747,6 @@
       keys: ['what does jb mean', 'jb stand for', 'jb meaning', 'full form', 'full form of jb', 'meaning of jb hub', 'meaning of jb', 'why jb hub', 'name of the site', 'site name'],
       answer: '**JB HUB** is the name of this platform – a Cloud Workspace and Cyber Arcade created by **Johan Biju**.'
     },
-    {
-      id: 'security_report',
-      title: 'Report a security problem',
-      keys: ['security bug', 'security issue', 'vulnerability', 'found a vulnerability', 'report vulnerability', 'report security', 'exploit', 'data leak'],
-      answer: 'Thank you for caring about security! Please email the details privately to **' + SITE.email + '** instead of posting them in Global Chat, and include the steps to reproduce the problem.'
-    },
-
     {
       id: 'status_page',
       title: 'Notice page (status page)',
@@ -893,7 +880,59 @@
         '• **Sub Admins** – limited moderators with a Moderator Panel (chat, bug reports, notifications, members list, short bans)\n' +
         '• A clean **notice page** for shutdowns, bans and safety logouts\n' +
         '• **JB AI** now fixes spelling mistakes and works on the About page too\n' +
+        '• **Install as an app**, a **keyboard shortcuts** list (press ?), an **offline / back-online** bar and a **Caps Lock** warning\n' +
+        '• A friendly **404 page** that helps you find your way back\n' +
         'Ask me about any of them.'
+    },
+
+
+    {
+      id: 'install_app',
+      title: 'Install JB HUB as an app',
+      keys: ['install', 'install app', 'install jb hub', 'add to home screen', 'home screen', 'app version', 'pwa', 'download app', 'is there an app', 'can i install', 'shortcut on phone', 'app icon', 'make it an app', 'open like an app', 'play store', 'app store', 'apk', 'ios app', 'android app', 'is there an app', 'download'],
+      answer:
+        'JB HUB can be installed like an app – with no store and no download size:\n' +
+        '• **Android, PC (Chrome / Edge):** tap the **Install** button that appears at the bottom-left, or open the browser menu and choose **Install app**.\n' +
+        '• **iPhone / iPad (Safari):** tap **Share**, then **Add to Home Screen**.\n' +
+        'It then opens in its own window with the JB HUB icon. Your account and data stay the same.'
+    },
+    {
+      id: 'shortcuts',
+      title: 'Keyboard shortcuts',
+      keys: ['keyboard shortcuts', 'shortcut', 'shortcuts', 'hotkeys', 'hot keys', 'press g', 'faster navigation', 'navigate with keyboard', 'key to open notes', 'keyboard', 'keys to switch tab', 'question mark key'],
+      answer:
+        'On a computer, press **G** and then a letter to jump between sections (it does not work while you type or play a game):\n' +
+        '• **G N** Notes • **G C** Global Chat • **G A** Cyber Arcade • **G B** Bug & Suggest\n' +
+        '• **G L** Leaderboard • **G T** Tools • **G R** Admin Message • **G U** Account • **G I** About Us\n' +
+        'Press **?** to see this list on screen, and **Esc** to close it.'
+    },
+    {
+      id: 'offline_banner',
+      title: 'Offline / back online banner',
+      keys: ['you are offline', 'offline banner', 'red bar', 'red bar at top', 'no internet banner', 'back online', 'internet lost', 'connection lost banner', 'green bar', 'offline message', 'went offline', 'wifi dropped'],
+      answer:
+        'A **red bar** at the top means your device lost its internet connection. JB HUB reconnects by itself – you do not need to refresh. When the connection returns, a short **green "You are back online"** bar appears. Anything you typed stays on the page; check Wi-Fi or mobile data if the red bar stays for long.'
+    },
+    {
+      id: 'caps_lock',
+      title: 'Caps Lock warning',
+      keys: ['caps lock', 'capslock', 'caps lock warning', 'password capital letters', 'password case', 'uppercase password', 'orange warning password', 'password case sensitive', 'capital letters in password'],
+      answer:
+        'Passwords are **case-sensitive** (**A** is not **a**). If **Caps Lock** is on while you type a password, a small orange **"Caps Lock is on"** note appears under the box so you do not get "wrong password" by mistake. Turn Caps Lock off and try again.'
+    },
+    {
+      id: 'report_security',
+      title: 'Reporting a security problem',
+      keys: ['security bug', 'vulnerability', 'security issue', 'security report', 'responsible disclosure', 'found a flaw', 'security hole', 'security contact', 'report vulnerability', 'found a loophole', 'exploit', 'found a vulnerability', 'report security', 'data leak'],
+      answer:
+        'Thank you for helping keep JB HUB safe! Please send security problems **privately** to **' + SITE.email + '**. Write what you found, the steps to repeat it and your username – and please do **not** post it in public chat or share it with others first.'
+    },
+    {
+      id: 'not_found_404',
+      title: 'Page not found (404)',
+      keys: ['404', 'page not found', 'page does not exist', 'not found page', 'error 404', 'broken link', 'link not working', 'old link', 'this page does not exist'],
+      answer:
+        'The **404 "This page does not exist"** page means the link is old or mistyped – nothing is wrong with your account. Use **Go to JB HUB** on that page, or open **' + SITE.url + '** directly.'
     },
 
   ];
