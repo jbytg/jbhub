@@ -5,6 +5,7 @@
      3. Caps Lock warning on the dashboard's password boxes (the login page has its own)
      4. Keyboard shortcuts on the dashboard (press ? for the list)
      5. Reading progress bar + back-to-top button on the About page
+     6. Accessibility helper: names for icon-only buttons and unlabeled boxes, hides decorative icons from screen readers
    Loaded with:  <script src="jb-extras.js"></script>                                                          */
 (function () {
   'use strict';
@@ -171,4 +172,73 @@
     window.addEventListener('scroll', function () { if (!tick) { tick = true; (window.requestAnimationFrame || setTimeout)(upd); } }, { passive: true });
     window.addEventListener('resize', upd); upd();
   }
+
+  // ---------- 6. accessibility helper ----------
+  // Gives screen readers a name for icon-only buttons / links and for boxes that only have a placeholder,
+  // hides purely decorative Font Awesome icons, and marks the pop-up window as a dialog. Attributes only: nothing visible changes.
+  var ICONS = {
+    'fa-xmark': 'Close', 'fa-times': 'Close', 'fa-close': 'Close', 'fa-circle-xmark': 'Close', 'fa-trash': 'Delete', 'fa-trash-can': 'Delete', 'fa-trash-alt': 'Delete',
+    'fa-pen': 'Edit', 'fa-pencil': 'Edit', 'fa-edit': 'Edit', 'fa-pen-to-square': 'Edit', 'fa-paper-plane': 'Send', 'fa-eye': 'Show password', 'fa-eye-slash': 'Hide password',
+    'fa-bars': 'Menu', 'fa-ellipsis-vertical': 'More options', 'fa-ellipsis': 'More options', 'fa-copy': 'Copy', 'fa-clipboard': 'Copy', 'fa-gear': 'Settings', 'fa-cog': 'Settings',
+    'fa-bell': 'Notifications', 'fa-share': 'Share', 'fa-share-nodes': 'Share', 'fa-arrow-up': 'Back to top', 'fa-arrow-left': 'Back', 'fa-chevron-left': 'Previous', 'fa-chevron-right': 'Next',
+    'fa-plus': 'Add', 'fa-download': 'Download', 'fa-expand': 'Full screen', 'fa-play': 'Play', 'fa-pause': 'Pause', 'fa-rotate-right': 'Restart', 'fa-rotate': 'Restart',
+    'fa-volume-high': 'Sound', 'fa-magnifying-glass': 'Search', 'fa-robot': 'JB AI assistant', 'fa-thumbtack': 'Pin', 'fa-star': 'Favourite', 'fa-moon': 'Night mode', 'fa-sun': 'Day mode',
+    'fa-right-from-bracket': 'Log out', 'fa-sign-out-alt': 'Log out', 'fa-user-shield': 'Log out', 'fa-house': 'Home', 'fa-home': 'Home'
+  };
+  function iconName(el) {
+    var list = el.getElementsByTagName ? el.getElementsByTagName('i') : [];
+    for (var i = 0; i < list.length; i++) {
+      var cls = String(list[i].className || '').split(/\s+/);
+      for (var k = 0; k < cls.length; k++) if (ICONS[cls[k]]) return ICONS[cls[k]];
+    }
+    return '';
+  }
+  function hasName(el) {
+    if (String(el.textContent || '').replace(/\s+/g, '') ) return true;
+    if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title')) return true;
+    var imgs = el.getElementsByTagName ? el.getElementsByTagName('img') : [];
+    for (var i = 0; i < imgs.length; i++) if (imgs[i].getAttribute('alt')) return true;
+    return false;
+  }
+  function patchOne(el) {
+    var t = el.tagName;
+    if (!t) return;
+    if (t === 'BUTTON' || t === 'A' || el.getAttribute('role') === 'button') {
+      if (!hasName(el)) { var n = iconName(el); if (n) el.setAttribute('aria-label', n); }
+    } else if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') {
+      var ty = String(el.type || '').toLowerCase();
+      if (ty === 'hidden' || ty === 'submit' || ty === 'button' || ty === 'reset' || ty === 'image') return;
+      if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return;
+      var id = el.id;
+      try { if (id && doc.querySelector('label[for="' + id + '"]')) return; if (el.closest && el.closest('label')) return; } catch (e) {}
+      var nm = el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('name');
+      if (nm) el.setAttribute('aria-label', String(nm).slice(0, 80));
+    } else if (t === 'I') {
+      if (!el.getAttribute('aria-hidden') && /\bfa-/.test(String(el.className || ''))) el.setAttribute('aria-hidden', 'true');
+    }
+  }
+  function patchTree(root) {
+    if (!root || root.nodeType !== 1) return;
+    patchOne(root);
+    var list = root.querySelectorAll ? root.querySelectorAll('button,a,[role="button"],input,textarea,select,i') : [];
+    for (var i = 0; i < list.length; i++) patchOne(list[i]);
+  }
+  function patchDialog() {
+    var m = doc.getElementById('custom-modal');
+    if (m && !m.getAttribute('role')) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'JB HUB message'); }
+  }
+  window.__jbExtras = { a11y: { patchOne: patchOne, iconName: iconName } };
+  var q = [], qOn = false;
+  function flushQ() { qOn = false; var list = q; q = []; for (var i = 0; i < list.length; i++) patchTree(list[i]); patchDialog(); }
+  function startA11y() {
+    try { patchTree(doc.documentElement); patchDialog(); } catch (e) {}
+    if (typeof MutationObserver !== 'function') return;
+    try {
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) { var add = muts[i].addedNodes; for (var k = 0; k < add.length; k++) if (add[k].nodeType === 1) q.push(add[k]); }
+        if (q.length && !qOn) { qOn = true; setTimeout(function () { try { flushQ(); } catch (e) { qOn = false; } }, 150); }
+      }).observe(doc.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', startA11y); else startA11y();
 })();
