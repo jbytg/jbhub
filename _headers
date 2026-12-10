@@ -21,8 +21,6 @@
 /about_us.html
   Cache-Control: no-cache
 
-/jb-ai.js
-  Cache-Control: no-cache
 
 # The workspace page is private: never indexed (checked for changes on every visit, so it is small to reload). (It also only opens right after logging in on index.html.)
 /dashboard.html
@@ -33,20 +31,17 @@
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow, noarchive
 
-/app.js
-  Cache-Control: no-cache
 
-/style.css
-  Cache-Control: no-cache
 
-/tailwind.js
-  Cache-Control: no-cache
 
 # Other websites may not load JB HUB's own scripts and styles into their pages
 /app.js
   Cross-Origin-Resource-Policy: same-origin
 
-/tailwind.js
+/tailwind.css
+  Cross-Origin-Resource-Policy: same-origin
+
+/jb-ai.js
   Cross-Origin-Resource-Policy: same-origin
 
 /style.css
@@ -69,9 +64,29 @@
   X-Robots-Tag: noindex, nofollow
 
 /jb-extras.js
-  Cache-Control: no-cache
   Cross-Origin-Resource-Policy: same-origin
 
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=86400
+
+# Scripts and styles are fingerprinted (?v=...) by scripts/bump-version.mjs, so a changed file always gets a new address.
+# That makes it safe for browsers to keep them for a year. (Pages stay "no-cache" above, so updates show at once.)
+/app.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/jb-ai.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/jb-extras.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/style.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/tailwind.css
+  Cache-Control: public, max-age=31536000, immutable
+
+# Pictures that are not fingerprinted: one month
+/logo-160.webp
+  Cache-Control: public, max-age=2592000
