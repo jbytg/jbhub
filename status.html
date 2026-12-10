@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0818">
 <!-- Locked down: only this page's own script runs; the only outside hosts are Google/Firebase (live shutdown status) and the admin's own https video, audio and image links. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a2Z0SCBVwAVT6okCebMHA3PneKL9xrS73SwRsUwCAI0=' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src https: blob:; connect-src https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseapp.com https://www.google.com https://www.gstatic.com; frame-src https://www.youtube-nocookie.com https://www.google.com; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xa+JixuTPI+DfGYbWzEQMTrZtyGGNAsS9IIw90tDxAA=' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src https: blob:; connect-src https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseapp.com https://www.google.com https://www.gstatic.com; frame-src https://www.youtube-nocookie.com https://www.google.com; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
 <style>
 :root{color-scheme:dark;--bg:#0b0818;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#e5e7eb;--dim:#9ca3af;--acc:#a78bfa}
@@ -117,7 +117,7 @@ p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
     <a class="btn go" id="sd-open" href="index.html" hidden>Open JB HUB now</a>
   </div>
   <div class="hint" id="sd-hint">Tap anywhere for full screen and sound</div>
-  <div class="tools"><button type="button" class="tbtn" id="sd-snd" hidden>Sound: off</button><button type="button" class="tbtn" id="sd-fs">Full screen</button></div>
+  <div class="tools"><button type="button" class="tbtn" id="sd-fs">Full screen</button></div>
 </div>
 <noscript><p>JB HUB needs JavaScript to show this notice. <a href="index.html">Back to JB HUB</a></p></noscript>
 <script>
@@ -232,8 +232,6 @@ p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
       $('sd-hint').textContent = needSound ? 'Tap anywhere for full screen and sound' : 'Tap anywhere for full screen';
       $('sd-hint').hidden = (inFs() && !needSound) || sd.over;
       $('sd-fs').textContent = inFs() ? 'Exit full screen' : 'Full screen';
-      var snd = $('sd-snd');
-      snd.textContent = !sd.sound ? 'Sound: off' : (soundBlocked() ? 'Tap for sound' : 'Sound: on');
     }
     document.addEventListener('fullscreenchange', syncFsUi);
     document.addEventListener('webkitfullscreenchange', syncFsUi);
@@ -270,7 +268,6 @@ p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
     }
     ['click', 'touchend', 'pointerup', 'mousedown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, onGesture, true); });
     $('sd-fs').addEventListener('click', function (e) { e.stopPropagation(); if (inFs()) leaveFs(); else goFs(); });
-    $('sd-snd').addEventListener('click', function (e) { e.stopPropagation(); sd.sound = !sd.sound; applySound(); });
 
     // ---- media (video / YouTube / image + audio) ----
     function stopMedia() {
@@ -309,7 +306,6 @@ p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
         }
       } else showImage();
       if (a) { var au = new Audio(); au.loop = true; au.preload = 'auto'; au.src = a; sd.audio = au; sd.audioOn = false; playAudio(); }
-      $('sd-snd').hidden = !(v || a);
       syncFsUi();
     }
 
@@ -359,7 +355,7 @@ p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#d1d5db}
       if (sd.clock) clearInterval(sd.clock); if (sd.linkT) clearInterval(sd.linkT); if (sd.endT) clearTimeout(sd.endT);
       try { if (sd.ref) sd.ref.off(); } catch (e) {}
       leaveFs(); syncFsUi();
-      ['sd-reason', 'sd-clockrow', 'sd-linkrow', 'sd-snd', 'sd-fs', 'sd-hint', 'sd-try'].forEach(function (id) { var e = $(id); if (e) e.hidden = true; });
+      ['sd-reason', 'sd-clockrow', 'sd-linkrow', 'sd-fs', 'sd-hint', 'sd-try'].forEach(function (id) { var e = $(id); if (e) e.hidden = true; });
       $('sd-panel').className = 'panel t-green';
       $('sd-icon-off').hidden = true; $('sd-icon-on').hidden = false;
       setText('sd-title', 'SERVER IS BACK ONLINE');
