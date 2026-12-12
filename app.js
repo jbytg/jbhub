@@ -1709,6 +1709,7 @@
                             else if (link) { ch.removeAttribute('onclick'); ch.setAttribute('data-jb-url', link); }
                             else ch.removeAttribute('onclick');
                         }
+                        else if (n === 'class') { const c = v.split(/\s+/).filter(t => t && !/(^|:)(fixed|sticky)$/.test(t)).join(' '); if (c) ch.setAttribute('class', c); else ch.removeAttribute('class'); }   // no full-screen overlays (fixed / sticky), like the style filter
                         else if (n === 'target' || n === 'rel') { /* set below for links */ }
                         else if (!ATTRS[n]) ch.removeAttribute(a.name);
                     });

@@ -39,7 +39,7 @@
         '• **Cyber Arcade** – 11 games (all with a Pause button)\n' +
         '• **Bug & Suggest** – send bugs/ideas\n' +
         '• **Leaderboard** – arcade high scores\n' +
-        '• **Tools** – **JB TV** (10,000+ free channels) and **JB GUARD** (helps to secure accounts)\n' +
+        '• **Tools** – extra tools in the Tools section (ask me about **Tools**)\n' +
         '• **Admin Message** – rules & announcements\n' +
         '• **Account** – your profile\n' +
         '• **About Us**\n' +
@@ -360,7 +360,7 @@
         '• **Cloud Notes** – private notes with text-colour highlighting, edit and delete, synced to your account\n' +
         '• **Global Chat** – public chat that resets every 24 hours\n' +
         '• **Cyber Arcade** – 11 games with touch and keyboard controls, all with a Pause button\n' +
-        '• **Tools** – **JB TV** (10,000+ free channels) and **JB GUARD** (helps to secure accounts)\n' +
+        '• **Tools** – extra tools in the Tools section (ask me about **Tools**)\n' +
         '• **Leaderboards** – a separate ranking for every game\n' +
         '• **Bug & Suggest** – send bugs/ideas and read admin replies\n' +
         '• **Secure accounts** – email verification, Google login, password reset, human check\n' +
@@ -854,7 +854,7 @@
       title: 'About Us page',
       keys: ['about us', 'about us page', 'about page', 'special thanks', 'credits', 'about us html', 'info page', 'what is inside jb hub', 'everything inside', 'full details page', 'more details page'],
       answer:
-        'The **About Us** page explains everything inside JB HUB – cloud notes, the 11-game Cyber Arcade, JB TV, JB GUARD, graphics modes and security – and has a button to log in. Inside your account you can also open **About** from the **⋮ menu** (it includes the rules and **Special Thanks**). JB AI (me) is available on that page too.'
+        'The **About Us** page explains everything inside JB HUB – cloud notes, the 11-game Cyber Arcade, the Tools section, graphics modes and security – and has a button to log in. Inside your account you can also open **About** from the **⋮ menu** (it includes the rules and **Special Thanks**). JB AI (me) is available on that page too.'
     },
     {
       id: 'device_storage',
